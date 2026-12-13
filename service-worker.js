@@ -1,11 +1,11 @@
 /* Dragão Guerreiro — cache da casca estática do GitHub Pages.
    O conteúdo principal hospedado no Google Apps Script exige internet. */
 'use strict';
-const CACHE_NAME = 'dragao-guerreiro-shell-v2';
+const CACHE_NAME = 'dragao-guerreiro-shell-v3';
 const SHELL_FILES = [
   './', './index.html', './manifest.json',
-  './icon-192.png', './icon-512.png',
-  './icon-192-maskable.png', './icon-512-maskable.png'
+  './icons/icon-192.png', './icons/icon-512.png',
+  './icons/icon-192-maskable.png', './icons/icon-512-maskable.png'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME)

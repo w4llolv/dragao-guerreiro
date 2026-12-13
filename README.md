@@ -1,2 +1,29 @@
-# dragao-guerreiro
-Aplicativo Dragão Guerreiro
+# Dragão Guerreiro
+
+Casca (PWA) do aplicativo pessoal de treinos **Dragão Guerreiro**, publicada no GitHub Pages:
+https://w4llolv.github.io/dragao-guerreiro/
+
+O aplicativo em si roda no **Google Apps Script** (planilha + Web App). Este repositório só guarda
+a página de abertura instalável e as imagens que o app carrega.
+
+## Arquivos
+
+| Caminho | Para que serve |
+|---|---|
+| `index.html` | Página de abertura com o botão "Abrir aplicativo" (link do Web App do Apps Script). |
+| `manifest.json` | Configuração de instalação do PWA (nome, cores, ícones). |
+| `service-worker.js` | Guarda a página de abertura em cache. O app continua precisando de internet. |
+| `icons/` | Ícones do PWA (192 e 512 px; as versões *maskable* têm margem para ícones adaptáveis do Android). |
+| `img/` | Imagens do destaque "Treino de hoje" no Palácio de Jade, uma por categoria (1200×675, WebP). |
+| `.nojekyll` | Faz o GitHub Pages publicar os arquivos como estão. |
+
+## Imagens do Palácio (`img/`)
+
+`artes-marciais`, `futebol`, `corrida`, `cardio`, `funcional`, `musculacao`, `quadra-e-areia`,
+`natacao` e `livre` (dia sem treino). Para trocar uma imagem, envie outra com o **mesmo nome**
+(1200×675, `.webp`, até ~150 KB).
+
+## Se a implantação do Apps Script mudar de endereço
+
+Atualize o `href` do botão em `index.html`. Ao mudar arquivos da casca, suba o número em
+`CACHE_NAME` no `service-worker.js` para os celulares baixarem a versão nova.
