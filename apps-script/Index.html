@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Dragão Guerreiro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <!-- ÍCONE DO APP (uma única chamada ao servidor; antes eram três, com a imagem embutida 3 vezes) -->
+  <? var iconeApp = getIconDataUri(); ?>
+  <link rel="icon" sizes="512x512" href="<?= iconeApp ?>">
+  <meta name="theme-color" content="#11151c">
+
+  <!-- Versão fixa: evita que uma atualização automática do Chart.js quebre os gráficos. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
+
+  <!-- Importa a folha de estilos modular -->
+  <?!= include('Estilo'); ?>
+</head>
+
+<body>
+
+  <!-- ======================================================================
+       BIBLIOTECA DE ÍCONES V5 (sprite SVG de traço único)
+       Uso: <svg class="ic"><use href="#i-nome"></use></svg>
+       Os ícones herdam a cor do texto (currentColor) e nunca dependem da
+       fonte de emoji do sistema. Família: traço 2px, pontas arredondadas.
+       ====================================================================== -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <defs>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+      <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-6"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M16.5 3.6a2.1 2.1 0 013 3L7 19.1 3 20l.9-4L16.5 3.6z"/></symbol>
+      <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></g></symbol>
+      <symbol id="i-unfold" viewBox="0 0 24 24"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></symbol>
+      <symbol id="i-fold" viewBox="0 0 24 24"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></symbol>
+      <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 4v13M4.5 13.5L8 17l3.5-3.5M16 20V7M12.5 10.5L16 7l3.5 3.5"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-merge" viewBox="0 0 24 24"><path d="M6 3v3.5a5 5 0 002.2 4.1L12 13.2l3.8-2.6A5 5 0 0018 6.5V3M12 13.2V21M8.5 17.5L12 21l3.5-3.5"/></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13M14 4l4 4-4 4M20 16H7M10 12l-4 4 4 4"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M12 10.5v3.5l2.3 2.3M9.5 3h5M12 3v3.5"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 6-7"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V7a2 2 0 012-2h8"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M4 13v6a1 1 0 001 1h14a1 1 0 001-1v-6"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.33 4.32c.43-1.76 2.92-1.76 3.35 0a1.72 1.72 0 002.57 1.07c1.54-.94 3.31.83 2.37 2.37a1.72 1.72 0 001.07 2.57c1.75.43 1.75 2.92 0 3.35a1.72 1.72 0 00-1.07 2.57c.94 1.54-.83 3.31-2.37 2.37a1.72 1.72 0 00-2.57 1.07c-.43 1.75-2.92 1.75-3.35 0a1.72 1.72 0 00-2.57-1.07c-1.54.94-3.31-.83-2.37-2.37a1.72 1.72 0 00-1.07-2.57c-1.76-.43-1.76-2.92 0-3.35a1.72 1.72 0 001.07-2.57c-.94-1.54.83-3.31 2.37-2.37 1 .61 2.3.07 2.57-1.07z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+      <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M8 3v3.5L12 11l4-4.5V3M8 21v-3.5L12 13l4 4.5V21"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><g fill="currentColor" stroke="none"><circle cx="12" cy="8" r="1.3"/></g></symbol>
+      <symbol id="i-guide" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 00-3.9 10.6c.7.6.9 1.3.9 2.4h6c0-1.1.2-1.8.9-2.4A6 6 0 0012 3z"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H7a2 2 0 00-2 2v16a2 2 0 002 2h10a2 2 0 002-2V7l-5-5zM14 2v5h5M9 13h6M9 17h6"/></symbol>
+      <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 14h10v7H7z"/></symbol>
+      <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 10h11a5 5 0 010 10h-4M8 6l-4 4 4 4"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5l11 6.5-11 6.5V5.5z"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 3.2"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5.5 9.5V20h13V9.5"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 15.5l-5-5L6 21"/></symbol>
+      <symbol id="i-medical" viewBox="0 0 24 24"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5V3z"/></symbol>
+      <symbol id="i-broom" viewBox="0 0 24 24"><path d="M13.5 3l7 7M17.5 10.5l-7-7M4 15c3-1 6.5-4.5 7.5-7.5l5 5C15.5 15.5 12 19 9 20l-5-5zM7 21l2.5-2.5"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L5 13.5h5L10 22l9-11.5h-5.5L13 2z"/></symbol>
+      <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M7 7.5v9M3.5 9.5v5M17 7.5v9M20.5 9.5v5M7 12h10"/></symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4v1.5A3.5 3.5 0 007.5 11M17 6h3v1.5A3.5 3.5 0 0116.5 11"/></symbol>
+      <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 012 2v12a2 2 0 002 2H8a2 2 0 01-2-2V4zM6 4a2 2 0 00-2 2v2h4M10 9h6M10 13h6"/></symbol>
+      <symbol id="i-temple" viewBox="0 0 24 24"><path d="M3 21h18M5 21v-9h14v9M3 12h18M12 3l8 4.5H4L12 3zM9 21v-5h6v5"/></symbol>
+      <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4c-9 0-14 5-14 12 0 2 1 4 1 4s8 1 12-5c3-4.5 1-11 1-11zM6 20c2-6 6-11 11-13"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Overlay Global de Carregamento -->
+  <div id="loading-overlay" class="ld-panda ld-visivel" role="status" aria-live="polite">
+    <!-- v6.3: cenas do panda (sorteadas a cada carregamento longo). Desenho original, animado em SVG. -->
+    <div class="ld-cena" aria-hidden="true">
+      <svg class="ld-svg" viewBox="0 0 220 130" role="img" aria-label="Panda fazendo flexão">
+        <line x1="14" y1="114" x2="206" y2="114" stroke="#45a29e" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="0 36 106;8 36 106;0 36 106" dur="1.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>
+          <path d="M34 106 L80 93" stroke="#c9d1d9" stroke-width="16" stroke-linecap="round" fill="none"/>
+          <path d="M34 106 L80 93" stroke="#23272e" stroke-width="12" stroke-linecap="round" fill="none"/>
+          <ellipse cx="106" cy="87" rx="35" ry="15" fill="#f3f1ea" stroke="#c9d1d9" stroke-width="1.5" transform="rotate(-14 106 87)"/>
+          <rect x="82" y="73" width="8" height="29" fill="#d8b45a" transform="rotate(-14 86 87)"/>
+          <ellipse cx="129" cy="81" rx="10" ry="12.5" fill="#23272e" transform="rotate(-14 129 81)"/>
+          <circle cx="151" cy="70" r="16" fill="#f3f1ea" stroke="#c9d1d9" stroke-width="1.5"/>
+          <circle cx="141" cy="57" r="6" fill="#23272e"/><circle cx="160" cy="56" r="6" fill="#23272e"/>
+          <ellipse cx="155" cy="68" rx="4.5" ry="6" fill="#23272e" transform="rotate(20 155 68)"/>
+          <circle cx="156" cy="67" r="1.6" fill="#f3f1ea"/>
+          <ellipse cx="166" cy="75" rx="3" ry="2.2" fill="#23272e"/>
+        </g>
+        <path stroke="#c9d1d9" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M146 110 L141 95 L136 80">
+          <animate attributeName="d" values="M146 110 L141 95 L136 80;M146 110 L131 104 L139 94;M146 110 L141 95 L136 80" dur="1.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>
+        </path>
+        <path stroke="#23272e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M146 110 L141 95 L136 80">
+          <animate attributeName="d" values="M146 110 L141 95 L136 80;M146 110 L131 104 L139 94;M146 110 L141 95 L136 80" dur="1.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>
+        </path>
+        <circle cx="178" cy="58" r="2.6" fill="#85b7eb">
+          <animate attributeName="cy" values="56;70" dur="1.3s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0;1;0" dur="1.3s" repeatCount="indefinite"/>
+        </circle>
+      </svg>
+      <svg class="ld-svg" viewBox="0 0 220 130" role="img" aria-label="Panda fazendo abdominal">
+        <line x1="14" y1="114" x2="206" y2="114" stroke="#45a29e" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+        <path d="M100 104 L72 80 L50 108" stroke="#c9d1d9" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M100 104 L72 80 L50 108" stroke="#23272e" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="0 100 104;-34 100 104;0 100 104" dur="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>
+          <ellipse cx="128" cy="100" rx="30" ry="13" fill="#f3f1ea" stroke="#c9d1d9" stroke-width="1.5"/>
+          <rect x="100" y="88" width="8" height="25" fill="#d8b45a"/>
+          <ellipse cx="134" cy="94" rx="13" ry="6" fill="#23272e"/>
+          <ellipse cx="150" cy="99" rx="7" ry="11" fill="#23272e"/>
+          <circle cx="170" cy="96" r="15" fill="#f3f1ea" stroke="#c9d1d9" stroke-width="1.5"/>
+          <circle cx="178" cy="83" r="5.5" fill="#23272e"/><circle cx="184" cy="94" r="5.5" fill="#23272e"/>
+          <ellipse cx="166" cy="90" rx="4" ry="5.5" fill="#23272e" transform="rotate(-30 166 90)"/>
+          <circle cx="165.5" cy="89.5" r="1.5" fill="#f3f1ea"/>
+          <ellipse cx="161" cy="84" rx="3" ry="2.2" fill="#23272e"/>
+        </g>
+      </svg>
+      <svg class="ld-svg" viewBox="0 0 220 130" role="img" aria-label="Panda em cavalo isométrico">
+        <line x1="14" y1="118" x2="206" y2="118" stroke="#45a29e" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="0 0;0 2.5;0 0" dur="2.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>
+          <path d="M94 84 L72 96 L68 114 M126 84 L148 96 L152 114" stroke="#c9d1d9" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M94 84 L72 96 L68 114 M126 84 L148 96 L152 114" stroke="#23272e" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <ellipse cx="110" cy="72" rx="26" ry="22" fill="#f3f1ea" stroke="#c9d1d9" stroke-width="1.5"/>
+          <rect x="86" y="54" width="48" height="12" rx="6" fill="#23272e"/>
+          <path d="M88 60 L80 74 L93 83 M132 60 L140 74 L127 83" stroke="#23272e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <rect x="85" y="79" width="50" height="7" fill="#d8b45a"/>
+          <circle cx="110" cy="37" r="17" fill="#f3f1ea" stroke="#c9d1d9" stroke-width="1.5"/>
+          <circle cx="97" cy="23" r="6.5" fill="#23272e"/><circle cx="123" cy="23" r="6.5" fill="#23272e"/>
+          <ellipse cx="103" cy="37" rx="5" ry="6.5" fill="#23272e" transform="rotate(-20 103 37)"/>
+          <ellipse cx="117" cy="37" rx="5" ry="6.5" fill="#23272e" transform="rotate(20 117 37)"/>
+          <circle cx="103.5" cy="36" r="1.6" fill="#f3f1ea"/><circle cx="116.5" cy="36" r="1.6" fill="#f3f1ea"/>
+          <ellipse cx="110" cy="45" rx="3.2" ry="2.3" fill="#23272e"/>
+        </g>
+        <circle cx="134" cy="26" r="2.6" fill="#85b7eb">
+          <animate attributeName="cy" values="24;40" dur="2.6s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0;1;0" dur="2.6s" repeatCount="indefinite"/>
+        </circle>
+      </svg>
+    </div>
+    <div class="spinner"></div>
+    <div id="loading-text">Carregando o Templo...</div>
+    <div id="loading-frase" class="ld-frase">Não existe ingrediente secreto.</div>
+  </div>
+  <script>
+    (function () {   // v6.3: já na abertura, antes do resto do app carregar
+      try { if (localStorage.getItem('dg_panda') === '0') document.getElementById('loading-overlay').classList.remove('ld-panda'); } catch (e) {}   // v6.5: preferência
+      var c = document.querySelectorAll('#loading-overlay .ld-svg');
+      if (c.length) c[Math.floor(Math.random() * c.length)].classList.add('on');
+      try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) for (var i = 0; i < c.length; i++) c[i].pauseAnimations(); } catch (e) {}
+    })();
+  </script>
+
+  <header class="app-header">
+    <div class="app-brand">
+      <span class="app-brand-mark" aria-hidden="true">🐼</span>
+      <div class="app-brand-copy">
+        <h1>Dragão Guerreiro</h1>
+        <span>Não existe ingrediente secreto</span>
+      </div>
+    </div>
+    <button type="button" class="btn-ic app-ajustes-btn" onclick="abrirAjustes()" title="Perfil e ajustes" aria-label="Perfil e ajustes"><svg class="ic"><use href="#i-settings"></use></svg></button>
+  </header>
+
+  <!-- =========================================================================
+       AMBIENTE 1: PALÁCIO DE JADE (Planejamento e Execução da Semana)
+       ========================================================================= -->
+  <main id="view-palacio" class="app-view active-view">
+
+    <div class="view-heading">
+      <h2>Palácio de Jade</h2>
+      <p>Seu templo de treinamento, disciplina e evolução.</p>
+    </div>
+
+    <!-- Prioridade clínica: só aparece quando existe protocolo ativo. -->
+    <section id="rehab-active-banner" class="rehab-active-banner" aria-live="polite"></section>
+
+    <!-- Acesso rápido ao treino do dia (mobile). -->
+    <section id="mobile-today-panel" class="mobile-today-panel">
+      <div class="mobile-today-header">
+        <div class="mobile-today-title-wrap">
+          <span class="mobile-today-title" id="mobile-today-title"><svg class="ic ic-s"><use href="#i-bolt"></use></svg> Treinos de hoje</span>
+          <span class="mobile-today-subtitle" id="mobile-today-subtitle"></span>
+        </div>
+        <span id="mobile-today-rotina-wrap"></span>
+      </div>
+      <div id="mobile-today-list" class="mobile-today-list"></div>
+    </section>
+
+    <!-- Desafios vêm depois da ação diária; o Hall concentra a gestão completa. -->
+    <!-- v7.5: lembrete de revisão do plano do Oogway -->
+    <section id="oogway-card" class="palacio-linha-wrap" hidden></section>
+
+    <!-- v7.3: fechamento da semana (domingo a terça) -->
+    <section id="fechamento-card" class="fechamento-card" hidden></section>
+
+    <section id="desafio-banner" class="challenge-preview" aria-label="Próximos desafios"></section>
+
+    <details id="weekly-planning" class="weekly-planning" open>
+      <summary class="weekly-planning-summary">
+        <span><strong>⚔️ Planejamento Semanal</strong><small>Organize e revise sua programação</small></span>
+        <span class="planning-summary-action">Ver grade <svg class="ic ic-s"><use href="#i-down"></use></svg></span>
+      </summary>
+      <div class="app-layout">
+        <div class="drawer-container">
+          <div class="drawer-title">
+            <span>⚔️ Arsenal de Treinos</span>
+          </div>
+          <div class="workout-pool" id="pool-treinos">Carregando...</div>
+        </div>
+
+        <div class="main-content">
+          <div class="nav-bar">
+            <div class="nav-controls">
+              <button class="btn-action btn-ic" onclick="mudarSemana(-1)" aria-label="Semana anterior"><svg class="ic"><use href="#i-left"></use></svg></button>
+              <span id="intervalo-semana" style="font-weight:bold; color:var(--primary); font-size: 0.92em; text-align:center;">Semana: ...</span>
+              <button class="btn-action btn-ic" onclick="mudarSemana(1)" aria-label="Semana seguinte"><svg class="ic"><use href="#i-right"></use></svg></button>
+            </div>
+
+            <!-- Termômetro de Qi Reativo com Tooltip Explicativo -->
+            <div class="qi-meter-container"
+              title="Orçamento de Impacto Articular da Semana:&#10;• Grupo A (Alto Impacto) = 3.0 pts&#10;• Grupo A/B (Híbrido/Full Body) = 1.5 pts&#10;• Grupo B (Superiores) e C (Regenerativo) = 0 pts&#10;Limite seguro recomendado: 12.0 pts por semana.">
+              <div class="qi-meter-header">
+                <span>Impacto articular <button type="button" class="qi-info-btn" onclick="abrirInfoImpacto()" aria-label="Como funciona o impacto articular"><svg class="ic ic-s"><use href="#i-info"></use></svg></button></span>
+                <span id="qi-label-text" style="color:var(--primary);">0/12 pts</span>
+              </div>
+              <div class="qi-bar-outer">
+                <div id="qi-bar-inner" class="qi-bar-inner" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Ações de Planejamento da Grade -->
+            <div class="nav-actions">
+              <button class="btn-action" onclick="abrirModalLimpar()" title="Limpar semana"><svg class="ic"><use href="#i-broom"></use></svg> Limpar</button>
+              <button class="btn-action" onclick="abrirOogway()" title="Planejador do Oogway: foco, 2 semanas de treino e plano da prova"><span aria-hidden="true">☯️</span> Planejador</button>
+              <button class="btn-action btn-primario" id="btn-salvar" onclick="analisarESalvar()"><svg class="ic"><use href="#i-check"></use></svg> Salvar semana</button>
+            </div>
+          </div>
+
+          <div class="week-grid" id="grid-semana"></div>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <!-- =========================================================================
+       AMBIENTE 2: BIBLIOTECA DOS MIL PERGAMINHOS (Catálogo Geral Agrupado)
+       ========================================================================= -->
+  <section id="view-pergaminhos" class="app-view">
+    <div class="pergaminhos-container">
+      <div class="view-heading">
+        <h2>Biblioteca dos Mil Pergaminhos</h2>
+        <p>Explore fichas por objetivo, filtre exercícios e consulte demonstrações.</p>
+      </div>
+      <div class="catalog-filter-bar">
+        <div class="catalog-modo" role="tablist" aria-label="O que mostrar">
+          <button type="button" id="modo-treinos" class="catalog-modo-btn is-active" role="tab" aria-selected="true" onclick="alternarModoPergaminhos('treinos')"><svg class="ic ic-s"><use href="#i-scroll"></use></svg> Treinos</button>
+          <button type="button" id="modo-exercicios" class="catalog-modo-btn" role="tab" aria-selected="false" onclick="alternarModoPergaminhos('exercicios')"><svg class="ic ic-s"><use href="#i-dumbbell"></use></svg> Exercícios</button>
+        </div>
+        <input type="search" id="catalogo-busca" class="input-carga" aria-label="Buscar na biblioteca" placeholder="Buscar treino, músculo ou exercício..." oninput="renderizarPergaminhos()">
+        <div class="catalog-chipbar">
+          <!-- v8.4: filtro de categoria/grupo removido da tela (fica oculto em "TODAS"; os grupos já aparecem na lista) -->
+          <select id="catalogo-filtro-cat" class="select-foco chip-select" aria-label="Filtrar por categoria" onchange="renderizarPergaminhos()" hidden></select>
+          <div id="catalogo-chips" class="catalog-chips" hidden></div>
+        </div>
+      </div>
+      <div class="catalog-toolbar">
+        <div id="catalogo-resultados" class="catalog-results-meta" aria-live="polite"></div>
+        <div class="catalog-toolbar-actions">
+          <button type="button" id="btn-nova-ficha" class="btn-ic" onclick="abrirNovoNaBiblioteca()" title="Nova ficha" aria-label="Nova ficha"><svg class="ic"><use href="#i-add"></use></svg></button>
+          <button type="button" id="btn-catalogo-expandir" class="btn-ic" onclick="alternarTodosGruposCatalogo()" title="Abrir ou fechar tudo" aria-label="Abrir ou fechar tudo"><svg class="ic"><use href="#i-unfold"></use></svg></button>
+        </div>
+      </div>
+      <div id="catalogo-exercicios" hidden></div>
+
+      <div id="catalogo-grouped-container"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       AMBIENTE 3: TENDA DE CURA (Ala Médica, Laudo RM e Afastamentos)
+       ========================================================================= -->
+  <section id="view-cura" class="app-view">
+    <div class="cura-container">
+      <div class="view-heading">
+        <h2>Tenda de Cura</h2>
+        <p>Cuide da recuperação, acompanhe protocolos e registre sua evolução clínica.</p>
+      </div>
+      <!-- Painel Principal Completo de Protocolo Médico (Sem repetição de cabeçalho) -->
+      <div id="cura-status-painel" class="medical-status-card"></div>
+
+      <!-- Barra de Título do Histórico + Botão de Novo Registro -->
+      <div class="medical-history-heading">
+        <div class="medical-history-heading-copy">
+          <div class="medical-history-title">
+            <svg class="ic"><use href="#i-doc"></use></svg> Histórico clínico & relatos
+          </div>
+          <div class="medical-history-tip">
+            Dica: No Palácio de Jade, use o botão <b>🩹</b> no cabeçalho do dia para marcar dias inteiros de Afastamento
+            Médico.
+          </div>
+        </div>
+        <button class="btn-action btn-primario medical-history-add-btn" onclick="abrirModalDossieMedico()">
+          <svg class="ic"><use href="#i-medical"></use></svg> Registrar lesão
+        </button>
+        <button class="btn-action medical-history-add-btn" onclick="abrirRelatorioMedico()">
+          <svg class="ic"><use href="#i-doc"></use></svg> Relatório
+        </button>
+      </div>
+
+      <div class="medical-history-toolbar">
+        <input type="search" id="cura-busca-historico" class="input-carga" placeholder="🔍 Buscar por local, treino ou observação..." aria-label="Buscar no histórico clínico" oninput="renderizarHistoricoClinicoFiltrado()">
+        <select id="cura-filtro-historico" class="select-foco" aria-label="Filtrar histórico clínico" onchange="renderizarHistoricoClinicoFiltrado()">
+          <option value="TODOS">Todos os registros</option>
+          <option value="ATIVOS">Em andamento</option>
+          <option value="ENCERRADOS">Encerrados / histórico</option>
+        </select>
+        <button type="button" class="btn-peek-workout" onclick="limparFiltrosHistoricoClinico()"><svg class="ic ic-s"><use href="#i-close"></use></svg> Limpar</button>
+      </div>
+      <div id="cura-historico-contagem" class="catalog-results-meta" aria-live="polite"></div>
+      <div id="cura-lista-historico" class="injury-history-list"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       AMBIENTE 4: O SAGRADO HALL DOS GUERREIROS (Troféus, KPIs e Desafios)
+       ========================================================================= -->
+  <!-- =========================================================================
+       AMBIENTE 4: O SAGRADO HALL DOS GUERREIROS (Troféus, KPIs, Metas e Visão Anual)
+       ========================================================================= -->
+  <section id="view-hall" class="app-view">
+    <div class="hall-container">
+      <div class="view-heading">
+        <h2>Sagrado Hall dos Guerreiros</h2>
+        <p>Sua jornada: os desafios que vêm pela frente e as conquistas que já fazem parte da sua história.</p>
+      </div>
+
+      <!-- 01 · DESAFIOS: futuro primeiro, histórico separado -->
+      <section class="hall-section hall-challenges-section" aria-labelledby="hall-titulo-desafios">
+        <div class="hall-section-heading">
+          <div>
+            <h3 id="hall-titulo-desafios">Desafios</h3>
+            <p>O próximo objetivo e os desafios que você já venceu.</p>
+          </div>
+          <button type="button" class="btn-action btn-novo-desafio" onclick="abrirFormDesafio()"><svg class="ic"><use href="#i-add"></use></svg> Novo desafio</button>
+        </div>
+
+        <div id="hall-desafio-principal"></div>
+        <div id="hall-desafios-seguintes" class="hall-challenges-list"></div>
+        <button type="button" id="hall-btn-mais-pendentes" class="hall-expand-btn" onclick="alternarMaisDesafiosPendentes()" hidden>
+          Ver mais <svg class="ic ic-s"><use href="#i-down"></use></svg>
+        </button>
+
+        <div class="hall-completed-block">
+          <div class="hall-subsection-heading">
+            <div>
+              <h4>🏆 Desafios concluídos</h4>
+              <span id="hall-concluidos-resumo">Carregando histórico...</span>
+            </div>
+          </div>
+          <div id="hall-desafios-concluidos" class="hall-challenges-list"></div>
+          <div id="hall-concluidos-loading" class="hall-history-loading" hidden>Carregando mais conquistas...</div>
+          <button type="button" id="hall-btn-mais-concluidos" class="hall-expand-btn" onclick="carregarMaisDesafiosConcluidos()" hidden>
+            Ver histórico completo <svg class="ic ic-s"><use href="#i-down"></use></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- 02 · CONQUISTAS: progresso e insígnias no mesmo componente -->
+      <section class="hall-section hall-achievements-section" aria-labelledby="hall-titulo-conquistas">
+        <div class="hall-section-heading hall-achievements-heading">
+          <div>
+            <div class="hall-titulo-linha">
+              <h3 id="hall-titulo-conquistas">Conquistas do período</h3>
+              <button type="button" class="btn-ic hall-icone-btn" onclick="abrirAjustes('hall')" title="Ajustar metas" aria-label="Ajustar metas"><svg class="ic"><use href="#i-settings"></use></svg></button>
+            </div>
+            <p id="hall-subtitulo-periodo">Acompanhe suas metas e insígnias.</p>
+          </div>
+          <div class="hall-period-controls">
+            <select id="trofeu-mes" onchange="carregarDadosTrofeus()" class="select-foco" aria-label="Selecionar período">
+              <option value="0">Visão anual</option>
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+              <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+              <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select>
+            <select id="trofeu-ano" onchange="carregarDadosTrofeus()" class="select-foco" aria-label="Selecionar ano">
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+              <option value="2025">2025</option>
+            </select>
+          </div>
+          <div class="hall-consistencia-linha">
+            <div id="hall-consistencia" class="hall-consistency-card" aria-live="polite"></div>
+            <button type="button" class="btn-ic hall-share-btn" onclick="compartilharConquistas()" title="Compartilhar conquistas" aria-label="Compartilhar conquistas"><svg class="ic"><use href="#i-share"></use></svg></button>
+          </div>
+        </div>
+
+        <div id="hall-loading-indicator" class="hall-loading-banner">
+          <div class="hall-mini-spinner"></div>
+          <span>Consultando os Pergaminhos do Sagrado Hall...</span>
+        </div>
+        <div id="estante-trofeus" class="hall-achievements-grid"></div>
+      </section>
+
+      <!-- v6.1 · CORPO EM EQUILÍBRIO: estou treinando o corpo todo? -->
+      <section class="hall-section hall-corpo-section" aria-labelledby="hall-titulo-corpo">
+        <div class="hall-section-heading">
+          <div>
+            <h3 id="hall-titulo-corpo">Corpo em equilíbrio</h3>
+            <p>Músculos treinados, equilíbrios e rotina: o que está na meta e o que está esquecido.</p>
+          </div>
+          <div class="hall-corpo-acoes">
+            <button type="button" class="btn-action" onclick="abrirRelatorioCorpo(30)"><svg class="ic"><use href="#i-chart"></use></svg> Ver relatório</button>
+            <button type="button" class="btn-action" onclick="abrirFechamento()"><svg class="ic"><use href="#i-calendar"></use></svg> Fechamento da semana</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 · EVOLUÇÃO: consulta histórica em nível secundário -->
+      <section class="hall-section hall-evolution-section" aria-labelledby="hall-titulo-evolucao">
+        <div class="hall-section-heading">
+          <div>
+            <h3 id="hall-titulo-evolucao">Evolução ao longo do tempo</h3>
+            <p>Acompanhe a evolução de cada modalidade, mês a mês.</p>
+          </div>
+        </div>
+        <div class="hall-trend-panel">
+          <div class="hall-trend-toolbar">
+            <div>
+              <strong>Desempenho mensal</strong>
+              <small>Compare sua evolução em cada modalidade.</small>
+            </div>
+            <select id="hall-filtro-atividade" class="select-foco" onchange="atualizarGraficoTrajetoria()" aria-label="Selecionar atividade para o gráfico">
+              <option value="corrida">🏃 Corrida · km</option>
+              <option value="kungFu">🥋 Kung Fu · sessões</option>
+              <option value="futebol">⚽ Futebol · jogos</option>
+              <option value="musculacao">🏋️ Musculação · treinos</option>
+            </select>
+          </div>
+          <div class="hall-trend-chart-wrap">
+            <canvas id="hall-grafico-trajetoria" role="img"
+              aria-label="Gráfico de evolução mensal da atividade selecionada"></canvas>
+          </div>
+          <div id="hall-trend-empty" class="hall-history-loading" hidden>Não há registros dessa atividade no período
+            selecionado.</div>
+        </div>
+        <div id="hall-resumo-anual-box" class="hall-annual-summary"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       MENU INFERIOR FLUTUANTE (Bottom Tab Bar - 4 Ambientes)
+       ========================================================================= -->
+  <nav class="bottom-tab-bar" aria-label="Navegação Principal">
+    <button class="tab-nav-btn active" id="tab-btn-palacio" onclick="navegarPara('palacio')">
+      <span class="tab-icon"><svg class="ic ic-l"><use href="#i-temple"></use></svg></span>
+      <span class="tab-label">Palácio</span>
+    </button>
+    <button class="tab-nav-btn" id="tab-btn-pergaminhos" onclick="navegarPara('pergaminhos')">
+      <span class="tab-icon"><svg class="ic ic-l"><use href="#i-scroll"></use></svg></span>
+      <span class="tab-label">Pergaminhos</span>
+    </button>
+    <button class="tab-nav-btn" id="tab-btn-cura" onclick="navegarPara('cura')">
+      <span class="tab-badge-dot" id="tab-cura-dot"></span>
+      <span class="tab-icon"><svg class="ic ic-l"><use href="#i-leaf"></use></svg></span>
+      <span class="tab-label">Tenda de Cura</span>
+    </button>
+    <button class="tab-nav-btn" id="tab-btn-hall" onclick="navegarPara('hall')">
+      <span class="tab-icon"><svg class="ic ic-l"><use href="#i-trophy"></use></svg></span>
+      <span class="tab-label">Hall</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================================
+       MODAIS DE APOIO E EXECUÇÃO
+       ========================================================================= -->
+
+  <!-- Modal Exclusivo do Botão "Olho" (Espiar Apenas 1 Treino) -->
+  <div id="modal-espiar-treino" class="modal-overlay">
+    <div class="modal-card" style="max-width: 540px;">
+      <div
+        style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; border-bottom:1px solid #333; padding-bottom:10px; margin-bottom:10px;">
+        <div>
+          <h3 class="modal-title" id="espiar-titulo" style="margin:0;">Ficha do Treino</h3>
+          <div id="espiar-subtitulo" style="font-size:0.78em; color:var(--text-muted); margin-top:3px;"></div>
+        </div>
+        <span id="espiar-badge-grupo"></span>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-espiar-treino')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+
+      <div id="espiar-descricao" style="font-size:0.84em; color:var(--text); margin-bottom:12px;"></div>
+      <div id="espiar-lista-exercicios"
+        style="display:flex; flex-direction:column; gap:8px; max-height:54vh; overflow-y:auto;"></div>
+
+      <div class="modal-buttons">
+        <button class="btn-action btn-primario" id="btn-espiar-alocar" style="flex:1; display:none;"><svg class="ic"><use href="#i-add"></use></svg> <span id="btn-espiar-alocar-rotulo">Adicionar</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Dossiê Médico / Complemento de Laudo RM -->
+  <div id="modal-dossie-medico" class="modal-overlay">
+    <div class="modal-card" style="max-width: 560px; border-color: var(--danger);">
+      <div class="modal-head">
+        <h3 class="modal-title">Dossiê médico & RM</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-dossie-medico')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc">
+        Registre um episódio de lesão ou complemente um relato anterior com o resultado da Ressonância Magnética e a
+        fase de liberação.
+      </div>
+
+      <input type="hidden" id="dossie-row-index" value="">
+
+      <div class="dossie-form-grid">
+        <div>
+          <label class="clinical-label">Data do Episódio / Lesão:</label>
+          <input type="date" id="dossie-data" class="input-carga">
+        </div>
+        <div>
+          <label class="clinical-label">Atividade Causadora:</label>
+          <input type="text" id="dossie-treino" class="input-carga" placeholder="Ex: Futebol Treino">
+        </div>
+      </div>
+
+      <div class="dossie-form-grid">
+        <div>
+          <label class="clinical-label">Articulação / Local Afetado:</label>
+          <select id="dossie-local" class="input-carga">
+            <option value="Tornozelo Direito">Tornozelo Direito</option>
+            <option value="Tornozelo Esquerdo">Tornozelo Esquerdo</option>
+            <option value="Tornozelos">Tornozelos (Ambos)</option>
+            <option value="Joelho Direito">Joelho Direito</option>
+            <option value="Joelho Esquerdo">Joelho Esquerdo</option>
+            <option value="Posterior / Coxa">Posterior / Coxa</option>
+            <option value="Quadril / Lombar">Quadril / Lombar</option>
+            <option value="Ombro / Superior">Ombro / Membro Superior</option>
+          </select>
+        </div>
+        <div>
+          <label class="clinical-label">Estado / Nível Funcional:</label>
+          <select id="dossie-nivel" class="input-carga">
+            <option value="3">🔴 Nível 3 — Lesão</option>
+            <option value="2">🟡 Nível 2 — Incômodo Leve (Alerta)</option>
+            <option value="1">🔵 Nível 1 — Fadiga Muscular</option>
+            <option value="0">🟢 Nível 0 — Zero Dor</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dossie-form-grid">
+        <div>
+          <label class="clinical-label">Grau Confirmado (Pós-Exame/RM):</label>
+          <select id="dossie-grau" class="input-carga">
+            <option value="Aguardando Exame / RM">⏳ Aguardando Exame / RM</option>
+            <option value="Grau 1 (Leve)">Grau 1 (Estiramento Leve)</option>
+            <option value="Grau 2 (Moderado)">Grau 2 (Ruptura Parcial)</option>
+            <option value="Grau 3 (Grave)">Grau 3 (Ruptura Total)</option>
+            <option value="Grau 4 / Cirúrgico">Grau 4 / Cirúrgico</option>
+            <option value="Sem Lesão Estrutural">Sem Lesão Estrutural (Sobrecarga)</option>
+          </select>
+        </div>
+        <div>
+          <label class="clinical-label">Houve Inchaço / Edema?</label>
+          <select id="dossie-inchaco" class="input-carga">
+            <option value="Não">Não</option>
+            <option value="Sim, leve">Sim, leve</option>
+            <option value="Sim, moderado/intenso">Sim, moderado/intenso</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dossie-link-section">
+        <label class="clinical-label">Laudo / RM (Google Drive)</label>
+        <button type="button" id="btn-selecionar-laudo-drive" class="btn-action dossie-drive-picker-btn" onclick="abrirSeletorGoogleDrive()">
+          <svg class="ic"><use href="#i-doc"></use></svg> Selecionar no Drive
+        </button>
+        <input type="url" id="dossie-link-rm" class="input-carga" placeholder="Ou cole aqui o link do PDF/imagem...">
+        <p id="dossie-drive-status" class="dossie-drive-help">Selecione um PDF ou imagem do seu Google Drive. O arquivo original não será movido nem duplicado.</p>
+      </div>
+
+      <div class="dossie-form-grid dossie-form-grid--status">
+        <div>
+          <label class="clinical-label">Fase Atual (Orienta Oogway & Revisão):</label>
+          <select id="dossie-status" class="input-carga" onchange="aoMudarStatusDossie(this.value)">
+            <option value="Em Afastamento Total">🩹 Em Afastamento Total (Repouso)</option>
+            <option value="Restrição Parcial (Só Superiores)">💪 Restrição Parcial (Treinar Só Superiores)</option>
+            <option value="Transição / Fisioterapia Local">🧘 Transição (Liberado Fisio / Fortalecimento Local)</option>
+            <option value="Alta / Recuperado">✅ Alta Médica / 100% Recuperado</option>
+          </select>
+        </div>
+        <div>
+          <label class="clinical-label">Data da Alta (se recuperado):</label>
+          <input type="date" id="dossie-data-alta" class="input-carga">
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <label class="clinical-label">Diagnóstico Médico / Recomendações da RM:</label>
+        <input type="text" id="dossie-obs" class="input-carga" placeholder="Ex: Entorse no futebol dia 28/10, evitar impacto por X semanas...">
+      </div>
+
+      <div class="modal-buttons">
+        <button class="btn-action btn-primario" id="btn-salvar-dossie" style="flex:1;" onclick="confirmarSalvarDossieMedico()"><svg class="ic"><use href="#i-check"></use></svg> Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Limpar Semana -->
+  <div id="modal-limpar" class="modal-overlay">
+    <div class="modal-card" style="text-align: center; border-color: var(--danger);">
+      <h3 class="modal-title" style="color: var(--danger);">Apagar os treinos da semana?</h3>
+      <div class="modal-desc">Deseja realmente esvaziar a grade de treinos desta semana? Isso apagará os dados
+        planejados na planilha.</div>
+      <div class="modal-buttons" style="justify-content: center;">
+        <button class="btn-action" onclick="fecharModal('modal-limpar')">Cancelar</button>
+        <button class="btn-action btn-perigo" id="btn-confirmar-limpar" onclick="executarLimpeza()"><svg class="ic"><use href="#i-delete"></use></svg> Apagar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v7.9: explicação do impacto articular (o "i" do termômetro) -->
+  <div id="modal-impacto-info" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Impacto articular</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-impacto-info')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc">Orçamento de impacto nas articulações da semana planejada. Cada treino soma pontos pelo grupo de impacto da ficha:</div>
+      <div id="impacto-info-conteudo" style="margin-bottom: 18px; max-height: 48vh; overflow-y: auto;"></div>
+      <div class="modal-buttons">
+        <button class="btn-action btn-primario" style="width: 100%;" onclick="fecharModal('modal-impacto-info')">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Relatório do Assistente (Oogway) -->
+  <div id="modal-assistente" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">☯️ O Pergaminho do Dragão</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-assistente')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc">Mestre Oogway diz: <i>"Não existem acidentes. Veja como sua semana deve fluir, e por quê."</i>
+      </div>
+      <div id="assistente-conteudo" style="margin-bottom: 18px; max-height: 48vh; overflow-y: auto;"></div>
+      <div class="modal-buttons">
+        <button class="btn-action btn-primario" style="width: 100%;" onclick="fecharModal('modal-assistente')">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v7.6: compartilhar conquistas (imagem) -->
+  <div id="modal-compartilhar" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card share-modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title"><svg class="ic ic-s"><use href="#i-share"></use></svg> Compartilhar conquistas</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-compartilhar')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div id="share-preview" class="share-preview"></div>
+      <div class="modal-desc share-dica">No celular, também dá para tocar e segurar a imagem para salvar.</div>
+      <div class="share-acoes">
+        <button type="button" class="btn-action btn-primario" id="share-enviar" hidden onclick="enviarCardConquistas()"><svg class="ic ic-s"><use href="#i-share"></use></svg> Compartilhar</button>
+        <a class="btn-action" id="share-baixar" href="#" download="conquistas.png"><svg class="ic ic-s"><use href="#i-down"></use></svg> Baixar imagem</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- v7.5: tela do Oogway (foco, plano de 2 semanas, revisão) -->
+  <div id="modal-oogway" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card oog-modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">☯️ Planejador do Oogway</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-oogway')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc"><i>"Ontem é história, amanhã é um mistério. Hoje planejamos 2 semanas."</i></div>
+      <div id="oog-corpo" class="oog-corpo"></div>
+    </div>
+  </div>
+
+  <!-- v7.3: fechamento da semana -->
+  <div id="modal-fechamento" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card fech-modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">📜 Fechamento da semana</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-fechamento')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="fech-nav">
+        <button type="button" class="btn-action btn-ic" onclick="fechNavegar(-1)" aria-label="Semana anterior"><svg class="ic"><use href="#i-left"></use></svg></button>
+        <span class="fech-periodo"><b id="fech-periodo">…</b><small id="fech-fase"></small></span>
+        <button type="button" class="btn-action btn-ic" onclick="fechNavegar(1)" aria-label="Semana seguinte"><svg class="ic"><use href="#i-right"></use></svg></button>
+      </div>
+      <div id="fech-conteudo" class="fech-corpo"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Seleção de Treino (Tap-to-Add) -->
+  <div id="modal-selecao" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Adicionar treino</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-selecao')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc" id="m-selecao-desc">Toque no treino para alocar; o olho mostra os exercícios.</div>
+      <div id="lista-selecao-mobile" style="margin-bottom: 15px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Análise e Sugestão -->
+  <div id="modal-analise" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Análise da semana</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-analise')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div id="analise-conteudo" style="margin-bottom: 15px; line-height: 1.4; font-size: 0.9em;"></div>
+
+      <div style="margin-bottom: 15px; background: #0b0c10; padding: 12px; border-radius: 6px; border: 1px solid #333;">
+        <div class="load-bar-label"><span>Impacto & Híbrido (Grupos A e A/B)</span><span id="pct-impacto">0%</span>
+        </div>
+        <div class="load-bar-outer">
+          <div id="bar-impacto" class="load-bar-inner" style="background: var(--danger);"></div>
+        </div>
+
+        <div class="load-bar-label"><span>Força Superiores (Grupo B)</span><span id="pct-forca">0%</span></div>
+        <div class="load-bar-outer">
+          <div id="bar-forca" class="load-bar-inner" style="background: var(--warning);"></div>
+        </div>
+
+        <div class="load-bar-label"><span>Recuperação & Pre-hab (Grupo C)</span><span id="pct-recuperacao">0%</span>
+        </div>
+        <div class="load-bar-outer">
+          <div id="bar-recuperacao" class="load-bar-inner" style="background: var(--primary);"></div>
+        </div>
+      </div>
+
+      <div class="modal-buttons">
+        <button class="btn-action" onclick="fecharModal('modal-analise')">Revisar</button>
+        <button class="btn-action btn-primario" id="btn-confirmar-salvar" style="flex:1;" onclick="confirmarSalvarAgenda()"><svg class="ic"><use href="#i-check"></use></svg> Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal do Modo Execução -->
+  <div id="modal-execucao" class="modal-overlay">
+    <div class="modal-card exec-card">
+      <div class="modal-head exec-head">
+        <h3 class="modal-title exec-titulo" id="m-titulo">Carregando...</h3>
+        <button type="button" class="modal-x" onclick="fecharModalExecucao()" aria-label="Fechar e guardar rascunho"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc" id="m-desc" style="margin-top:4px;">...</div>
+
+      <!-- Barra de Progresso do Treino de Academia -->
+      <div id="m-progresso-header" class="workout-progress-header" style="display:none;">
+        <div class="workout-progress-top">
+          <span id="m-progresso-texto">Progresso: 0/0 séries</span>
+          <span id="m-volume-texto">Volume: 0 kg</span>
+        </div>
+        <div class="load-bar-outer" style="height: 7px; margin-bottom: 0;">
+          <div id="m-progresso-bar" class="load-bar-inner" style="background: var(--success); width: 0%;"></div>
+        </div>
+      </div>
+
+      <div class="exec-sec-head">
+        <span id="m-sec-exercicios">Exercícios</span>
+        <button type="button" id="btn-toggle-todas-gavetas" class="btn-ic" style="display:none;" onclick="alternarTodasGavetas()" title="Expandir ou recolher tudo" aria-label="Expandir ou recolher tudo"><svg class="ic"><use href="#i-unfold"></use></svg></button>
+      </div>
+      <div id="m-lista-exercicios"></div>
+
+      <!-- Cronômetro Flutuante Embutido (Isometria com Preparação Regressiva) -->
+      <div id="floating-timer-bar" class="floating-timer-bar">
+        <div>
+          <div id="timer-label"
+            style="font-size: 0.72em; color: var(--text-muted); text-transform: uppercase; font-weight: bold;"><svg class="ic ic-s"><use href="#i-timer"></use></svg> Isometria</div>
+          <div id="timer-display" class="timer-Countdown">00:45</div>
+        </div>
+        <div class="timer-controls">
+          <button class="btn-timer-ctrl" onclick="ajustarTimer(-10)">-10s</button>
+          <button class="btn-timer-ctrl" onclick="ajustarTimer(10)">+10s</button>
+          <button class="btn-timer-ctrl" style="border-color: var(--danger); color: var(--danger);" onclick="pararTimer()">Parar</button>
+        </div>
+      </div>
+
+      <!-- v7.4: termômetro de pernas, retrátil como os outros cartões (cansaço muscular fica aqui) -->
+      <details class="clinical-drawer pernas-drawer" id="m-pernas" style="display:none;">
+        <summary class="clinical-summary" title="Como as pernas terminaram? Ajuda a dosar o treino de perna da semana.">
+          <span class="sessao-ico sessao-ico-pernas" aria-hidden="true">🦵</span>
+          <span class="clinical-head">
+            <span class="clinical-title">🦵 Pernas no fim (Opcional)</span>
+            <b class="clinical-title-sessao">Pernas no fim</b>
+            <span id="pernas-summary-badge" class="clinical-status-pill pernas-pill">Não marcado</span>
+          </span>
+          <span class="sessao-chip">Opcional</span>
+          <span class="ex-chevron clinical-chev"><svg class="ic"><use href="#i-down"></use></svg></span>
+        </summary>
+        <div class="clinical-drawer-body">
+          <label class="clinical-label">Como as pernas terminaram? Ajuda a dosar o treino de perna da semana.</label>
+          <div class="pernas-seg" role="group" aria-label="Como as pernas terminaram">
+            <button type="button" data-valor="leves" onclick="selecionarPernas('leves')">🪶 Leves</button>
+            <button type="button" data-valor="ok" onclick="selecionarPernas('ok')">👍 Ok</button>
+            <button type="button" data-valor="pesadas" onclick="selecionarPernas('pesadas')">🪨 Pesadas</button>
+          </div>
+          <input type="hidden" id="input-pernas" value="">
+        </div>
+      </details>
+
+      <!-- Diário Clínico Pós-Treino Recolhido por Padrão (Abre apenas se clicar) -->
+      <details class="clinical-drawer" id="m-diario-clinico" style="display:none;">
+        <summary class="clinical-summary"
+          title="Clique para expandir caso tenha sentido fadiga, incômodo leve ou lesão neste treino.">
+          <span class="sessao-ico sessao-ico-clin" aria-hidden="true"><svg class="ic"><use href="#i-medical"></use></svg></span>
+          <span class="clinical-head">
+            <span class="clinical-title">🩺 Relato Clínico Articular (Opcional)</span>
+            <b class="clinical-title-sessao">Dor ou lesão</b>
+            <span id="clinical-summary-badge" class="clinical-status-pill"><span class="dot nivel-0"></span> Zero dor ▾</span>
+          </span>
+          <span class="sessao-chip">Opcional</span>
+          <span class="ex-chevron clinical-chev"><svg class="ic"><use href="#i-down"></use></svg></span>
+        </summary>
+
+        <div class="clinical-drawer-body">
+          <label class="clinical-label">Sentiu dor articular ou lesão neste treino? (Cansaço muscular vai em "Pernas no fim".)</label>
+          <input type="hidden" id="input-pain" value="0">
+
+          <div class="pain-scale-grid">
+            <div class="pain-card-option selected" data-nivel="0" onclick="selecionarNivelDor(0)">
+              <div class="pain-card-head" style="color:var(--success);"><span class="dot nivel-0"></span> Zero dor</div>
+              <div class="pain-card-desc">Articulações 100% firmes e sem qualquer incômodo.</div>
+            </div>
+            <div class="pain-card-option" data-nivel="2" onclick="selecionarNivelDor(2)">
+              <div class="pain-card-head" style="color:var(--warning);"><span class="dot nivel-2"></span> Incômodo leve</div>
+              <div class="pain-card-desc">Sinal de alerta localizado. Pede 1 a 2 dias de cautela.</div>
+            </div>
+            <div class="pain-card-option" data-nivel="3" onclick="selecionarNivelDor(3)">
+              <div class="pain-card-head" style="color:var(--danger);"><span class="dot nivel-3"></span> Lesão aguda</div>
+              <div class="pain-card-desc">Dor forte, entorse ou estalo. Exige médico/exame e pausa.</div>
+            </div>
+          </div>
+
+          <div id="box-local-dor-execucao" style="display:none; margin-bottom:8px;">
+            <label class="clinical-label">Qual local/articulação sentiu o incômodo ou lesão?</label>
+            <select id="input-local-afetado" class="input-carga">
+              <option value="Tornozelo Direito">Tornozelo Direito</option>
+              <option value="Tornozelo Esquerdo">Tornozelo Esquerdo</option>
+              <option value="Tornozelos">Tornozelos (Ambos)</option>
+              <option value="Joelho Direito">Joelho Direito</option>
+              <option value="Joelho Esquerdo">Joelho Esquerdo</option>
+              <option value="Posterior / Coxa">Posterior / Coxa</option>
+              <option value="Quadril / Lombar">Quadril / Lombar</option>
+              <option value="Ombro / Superior">Ombro / Membro Superior</option>
+            </select>
+          </div>
+
+          <label class="clinical-label">Houve inchaço/edema nas últimas 24h?</label>
+          <select id="input-inchaco" class="input-carga" style="margin-bottom:8px;">
+            <option value="Não">Não</option>
+            <option value="Sim, leve">Sim, leve</option>
+            <option value="Sim, moderado/intenso">Sim, moderado/intenso</option>
+          </select>
+          <label class="clinical-label">Observações sobre estabilidade / lance do treino:</label>
+          <input type="text" id="input-obs-clinica" class="input-carga" placeholder="Ex: Entorse no futebol, boa firmeza unipodal...">
+        </div>
+      </details>
+
+      <!-- Container do Gráfico Chart.js -->
+      <div id="m-grafico-container"
+        style="display:none; margin-top: 15px; background: #0b0c10; padding: 10px; border-radius: 8px;">
+        <canvas id="graficoEvolucao"></canvas>
+        <button class="btn-action" style="margin-top:15px; width:100%;" onclick="voltarParaLista()"><svg class="ic"><use href="#i-left"></use></svg> Voltar</button>
+      </div>
+
+      <div class="modal-buttons exec-footer" id="m-botoes-salvar">
+        <button type="button" class="btn-ic btn-ic-perigo" id="btn-descartar-rascunho" style="display:none;" onclick="descartarRascunho()" title="Descartar rascunho" aria-label="Descartar rascunho"><svg class="ic"><use href="#i-delete"></use></svg></button>
+        <button class="btn-action btn-primario" id="btn-salvar-execucao" style="flex:1;" onclick="salvarTudoExecucao()"><svg class="ic"><use href="#i-check"></use></svg> Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: criar/editar desafio -->
+  <!-- v4.0: plano regressivo até a prova de corrida -->
+  <div id="modal-plano-prova" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card pc-modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title"><svg class="ic ic-s"><use href="#i-flag"></use></svg> Plano da prova</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-plano-prova')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc">Periodização regressiva até a prova, montada a partir do seu histórico de corridas.</div>
+      <div id="plano-prova-conteudo" class="pc-wrap"></div>
+    </div>
+  </div>
+
+  <!-- v7.6: Plano do exame (fases do treino até o exame de faixa) — aberto pelo Planejador -->
+  <div id="modal-plano-exame" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card pc-modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🥋 Plano do exame</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-plano-exame')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc">Periodização até o exame de faixa: cada fase muda a prescrição das fichas e a semana-modelo do Planejador.</div>
+      <div id="plano-exame-conteudo" class="pc-wrap"></div>
+    </div>
+  </div>
+
+  <div id="modal-desafio" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="desafio-form-titulo">Novo desafio</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-desafio')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc">Jogos, provas e exames. O Oogway usa o tipo e a data para preparar a sua semana.</div>
+      <div class="desafio-form">
+        <label class="clinical-label" for="desafio-nome">Nome</label>
+        <input type="text" id="desafio-nome" class="input-carga" maxlength="200" placeholder="Ex: São Silvestre 2027" autocomplete="off">
+
+        <label class="clinical-label" for="desafio-data">Data</label>
+        <input type="date" id="desafio-data" class="input-carga">
+
+        <label class="clinical-label" for="desafio-tipo">Tipo</label>
+        <select id="desafio-tipo" class="select-foco" onchange="alternarTipoLivreDesafio()">
+          <option value="Futebol">⚽ Futebol</option>
+          <option value="Corrida">🏃 Corrida</option>
+          <option value="Kung Fu">🥋 Kung Fu</option>
+          <option value="Outros">✨ Outros</option>
+        </select>
+        <input type="text" id="desafio-tipo-livre" class="input-carga" maxlength="60" placeholder="Qual tipo? (ex: Vôlei de Areia)" style="display:none; margin-top:6px;" autocomplete="off">
+
+        <div id="desafio-corrida-campos" style="display:none;">
+          <div class="dt-grid">
+            <div class="dt-campo">
+              <label class="clinical-label" for="desafio-distancia">Distância da prova</label>
+              <div class="dt-input-wrap">
+                <input type="text" id="desafio-distancia" class="input-carga" inputmode="decimal" maxlength="6" placeholder="15" autocomplete="off">
+                <span class="dt-unidade">km</span>
+              </div>
+            </div>
+            <div class="dt-campo">
+              <label class="clinical-label" for="desafio-meta-tempo">Meta de tempo <small>(opcional)</small></label>
+              <div class="dt-input-wrap">
+                <input type="text" id="desafio-meta-tempo" class="input-carga" maxlength="20" placeholder="1h35" autocomplete="off">
+              </div>
+            </div>
+          </div>
+          <div class="dt-ritmo">Com a distância preenchida, o Oogway monta o plano regressivo até a prova: longão, intervalado e regenerativos semana a semana.</div>
+        </div>
+
+        <label class="clinical-label" for="desafio-obs">Observações (opcional)</label>
+        <textarea id="desafio-obs" class="input-carga" rows="2" maxlength="1000" placeholder="Local, meta de tempo, companhia..."></textarea>
+      </div>
+      <div class="modal-buttons">
+        <button type="button" class="btn-action btn-primario" style="flex:1;" onclick="salvarFormDesafio()"><svg class="ic"><use href="#i-check"></use></svg> Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: detalhe da modalidade no Hall -->
+  <div id="modal-hall-modalidade" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" style="max-width:560px;">
+      <button type="button" class="modal-x modal-x-abs" onclick="fecharModal('modal-hall-modalidade')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      <div id="hm-conteudo" class="rel-conteudo"></div>
+    </div>
+  </div>
+
+  <!-- Modal: relatório para consulta médica -->
+  <div id="modal-relatorio-medico" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-head">
+        <h3 class="modal-title"><svg class="ic ic-s"><use href="#i-doc"></use></svg> Relatório para consulta</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-relatorio-medico')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; margin:6px 0 10px;">
+        <label for="rel-periodo" class="clinical-label" style="margin:0;">Período:</label>
+        <select id="rel-periodo" class="select-foco" onchange="gerarRelatorioMedico()">
+          <option value="30">Últimos 30 dias</option>
+          <option value="60">Últimos 60 dias</option>
+          <option value="90" selected>Últimos 90 dias</option>
+          <option value="0">Todo o histórico</option>
+        </select>
+      </div>
+      <div id="rel-conteudo" class="rel-conteudo"></div>
+      <div class="modal-buttons" style="flex-wrap:wrap;">
+        <button type="button" class="btn-action btn-primario" style="flex:1;" onclick="copiarRelatorioMedico()"><svg class="ic"><use href="#i-copy"></use></svg> Copiar</button>
+        <button type="button" class="btn-action" style="flex:1;" onclick="imprimirRelatorioMedico()"><svg class="ic"><use href="#i-print"></use></svg> PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: trocar / adicionar exercício durante o treino -->
+  <div id="modal-troca-exercicio" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="troca-titulo">Trocar exercício</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-troca-exercicio')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc" id="troca-sub"></div>
+      <input type="search" id="troca-busca" class="input-carga" placeholder="Buscar exercício ou músculo..." oninput="renderizarListaTroca()" autocomplete="off">
+      <label class="troca-casa" style="display:flex; align-items:center; gap:8px; margin:6px 2px; font-size:0.88em; min-height:40px;"><input type="checkbox" id="troca-so-casa" onchange="renderizarListaTroca()"> <svg class="ic ic-s"><use href="#i-home"></use></svg> Dá para fazer sem academia</label>
+      <label id="troca-sempre-box" class="troca-sempre" hidden><input type="checkbox" id="troca-sempre"> <span>Trocar também na ficha <b id="troca-sempre-nome"></b> (vale para os próximos treinos)</span></label>
+      <div id="troca-lista" class="troca-lista"></div>
+      <div class="troca-livre">
+        <label class="clinical-label">Não está na lista? Digite o nome (entra como "pendente de revisão"):</label>
+        <div style="display:flex; gap:8px; margin-top:4px;">
+          <input type="text" id="troca-nome-livre" class="input-carga" placeholder="Ex: Supino com halteres" autocomplete="off">
+          <button type="button" class="btn-action btn-primario" onclick="usarNomeLivreTroca()">Usar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Resumo Pós-Treino ("Pergaminho da Vitória") -->
+  <div id="modal-resumo-treino" class="modal-overlay">
+    <div class="modal-card" style="text-align: center; border-color: var(--gold);">
+      <button type="button" class="modal-x modal-x-abs" onclick="fecharModal('modal-resumo-treino')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      <div id="resumo-icone" class="resumo-icone"><svg class="panda-linhas" viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+        <circle cx="15" cy="17" r="7.5" fill="#d8b45a"/><circle cx="49" cy="17" r="7.5" fill="#d8b45a"/>
+        <ellipse cx="32" cy="36" rx="22" ry="20" fill="#1b222d" stroke="#d8b45a" stroke-width="2.6"/>
+        <ellipse cx="23" cy="34" rx="5" ry="7.2" transform="rotate(28 23 34)" fill="#d8b45a"/>
+        <ellipse cx="41" cy="34" rx="5" ry="7.2" transform="rotate(-28 41 34)" fill="#d8b45a"/>
+        <circle cx="24" cy="33" r="1.7" fill="#1b222d"/><circle cx="40" cy="33" r="1.7" fill="#1b222d"/>
+        <path d="M28.6 42.2 h6.8 l-3.4 3.4 z" fill="#d8b45a" stroke="#d8b45a" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M32 45.6 v2.2 M27.5 48.2 q4.5 3.6 9 0" fill="none" stroke="#d8b45a" stroke-width="2.2" stroke-linecap="round"/>
+      </svg></div>
+      <h3 class="modal-title" style="color: var(--gold);">Treino Concluído!</h3>
+      <div class="modal-desc" id="resumo-subtitulo">Mais um passo rumo ao domínio do Dragão Guerreiro.</div>
+
+      <div id="resumo-stats-grid" class="victory-stat-grid"></div>
+      <div id="resumo-mapa-box"></div>
+      <div id="resumo-fora-box"></div>
+      <div id="resumo-prs-box" style="margin-bottom: 12px;"></div>
+      <div id="resumo-extras-box"></div>
+      <div id="resumo-lista-detalhes" class="res-lista">
+      </div>
+
+      <div class="modal-buttons" style="flex-wrap:wrap;">
+        <button class="btn-action" style="flex: 1;" onclick="copiarResumoTreino()"><svg class="ic"><use href="#i-copy"></use></svg> Copiar</button>
+        <button class="btn-action" style="flex: 1;" onclick="exportarResumoTreinoPNG()"><svg class="ic"><use href="#i-image"></use></svg> PNG</button>
+        <button class="btn-action btn-primario" style="flex: 1;" onclick="fecharModal('modal-resumo-treino')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal próprio para registrar a conclusão de desafios -->
+  <div id="modal-concluir-desafio" class="modal-overlay" role="dialog" aria-modal="true"
+    aria-labelledby="concluir-desafio-titulo" aria-hidden="true">
+    <div class="modal-card hall-completion-modal">
+      <div class="hall-modal-emblem">🏆</div>
+      <h3 class="modal-title" id="concluir-desafio-titulo">Registrar conquista</h3>
+      <p class="modal-desc">Sua jornada merece ser registrada.</p>
+      <div class="hall-completion-event" id="concluir-desafio-nome"></div>
+      <input type="hidden" id="concluir-desafio-row">
+      <label class="clinical-label" for="concluir-desafio-data">Data de conclusão</label>
+      <input type="date" id="concluir-desafio-data" class="input-carga" required>
+      <label class="clinical-label" for="concluir-desafio-observacoes">Observações <span>(opcional)</span></label>
+      <textarea id="concluir-desafio-observacoes" class="input-carga" rows="4" maxlength="1000" placeholder="Como foi o desafio? Qual foi seu resultado?"></textarea>
+      <div class="modal-buttons">
+        <button type="button" class="btn-action" onclick="fecharModal('modal-concluir-desafio')">Cancelar</button>
+        <button type="button" class="btn-action hall-confirm-completion" id="btn-confirmar-concluir-desafio" onclick="confirmarConclusaoDesafio()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmação global personalizada -->
+  <div id="modal-confirmacao-global" class="modal-overlay" role="alertdialog" aria-modal="true"
+    aria-labelledby="confirmacao-global-titulo" aria-hidden="true">
+    <div class="modal-card hall-global-confirm-modal">
+      <div class="hall-modal-emblem" id="confirmacao-global-icone">🛡️</div>
+      <h3 class="modal-title" id="confirmacao-global-titulo">Confirmar ação</h3>
+      <p class="modal-desc" id="confirmacao-global-mensagem"></p>
+      <div class="modal-buttons">
+        <button type="button" class="btn-action" id="btn-confirmacao-global-cancelar" onclick="resolverConfirmacaoGlobal(false)">Cancelar</button>
+        <button type="button" class="btn-action hall-confirm-completion" id="btn-confirmacao-global-ok" onclick="resolverConfirmacaoGlobal(true)">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Folha de ações do desafio (aberta pelo botão de três pontos nos cards do Hall) -->
+  <div id="modal-acoes-desafio" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card sheet-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="acoes-desafio-nome">Desafio</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-acoes-desafio')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" id="acao-desafio-concluir" class="sheet-item" onclick="acaoDesafio('concluir')"><svg class="ic"><use href="#i-check"></use></svg> Marcar como concluído</button>
+        <button type="button" class="sheet-item" onclick="acaoDesafio('plano')"><svg class="ic"><use href="#i-flag"></use></svg> Ver o plano</button>
+        <button type="button" class="sheet-item" onclick="acaoDesafio('editar')"><svg class="ic"><use href="#i-edit"></use></svg> Editar</button>
+        <button type="button" class="sheet-item sheet-item-danger" onclick="acaoDesafio('excluir')"><svg class="ic"><use href="#i-delete"></use></svg> Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v5.2: catálogo de exercícios — renomear e fundir -->
+  <!-- v6.5: Perfil e ajustes (⚙ do cabeçalho) -->
+  <div id="modal-ajustes" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="aj-titulo">
+    <div class="modal-card aj-card">
+      <div class="modal-head">
+        <button type="button" class="modal-x aj-voltar" id="aj-voltar" onclick="ajIr('inicio')" aria-label="Voltar" hidden><svg class="ic"><use href="#i-left"></use></svg></button>
+        <h3 class="modal-title" id="aj-titulo">Perfil e ajustes</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-ajustes')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div id="aj-corpo"></div>
+    </div>
+  </div>
+
+  <!-- v6.5: editor de ficha (Biblioteca) -->
+  <div id="modal-editar-ficha" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ef-titulo">
+    <div class="modal-card aj-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="ef-titulo">Editar ficha</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-editar-ficha')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div id="ef-corpo"></div>
+    </div>
+  </div>
+
+  <!-- v6.6: editor de exercício (Biblioteca › Exercícios) -->
+  <div id="modal-editar-exercicio" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ee-titulo">
+    <div class="modal-card aj-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="ee-titulo">Editar exercício</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-editar-exercicio')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div id="ee-corpo"></div>
+    </div>
+  </div>
+
+  <div id="modal-renomear-exercicio" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Renomear exercício</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-renomear-exercicio')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc" id="renomear-ex-atual"></div>
+      <label class="clinical-label" for="renomear-ex-nome">Novo nome</label>
+      <input type="text" id="renomear-ex-nome" class="input-carga" maxlength="80" autocomplete="off" onkeydown="if (event.key === 'Enter') confirmarRenomearExercicio()">
+      <div class="modal-desc" style="font-size:0.85em; margin-top:8px;">Histórico e fichas acompanham o nome novo.</div>
+      <div class="modal-buttons">
+        <button type="button" class="btn-action" onclick="fecharModal('modal-renomear-exercicio')">Cancelar</button>
+        <button type="button" class="btn-action btn-primario" onclick="confirmarRenomearExercicio()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-fundir-exercicio" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Fundir exercício</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-fundir-exercicio')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc" id="fundir-ex-desc"></div>
+      <input type="search" id="fundir-ex-busca" class="input-carga" placeholder="Buscar o exercício que fica..." oninput="renderizarListaFundir()" autocomplete="off">
+      <div id="fundir-ex-lista" class="troca-lista"></div>
+    </div>
+  </div>
+
+  <!-- v5.4: evolução do exercício -->
+  <div id="modal-evolucao" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card evo-card">
+      <div class="modal-head">
+        <h3 class="modal-title evo-titulo" id="evo-titulo">Evolução</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-evolucao')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="evo-sub" id="evo-sub"></div>
+      <div class="evo-stats" id="evo-stats"></div>
+      <div class="evo-chips" id="evo-metricas"></div>
+      <div class="evo-chips" id="evo-periodos"></div>
+      <div class="evo-chart-wrap" id="evo-chart-wrap"><canvas id="evo-grafico" role="img" aria-label="Gráfico de evolução do exercício"></canvas></div>
+      <div class="evo-vazio" id="evo-vazio" hidden></div>
+      <div class="evo-lista-titulo">Sessões</div>
+      <div class="evo-lista" id="evo-lista"></div>
+    </div>
+  </div>
+
+  <!-- v6.1: relatório Corpo em equilíbrio -->
+  <div id="modal-relatorio-corpo" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card evo-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Corpo em equilíbrio</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-relatorio-corpo')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="evo-nota" id="rel-sub"></div>
+      <div class="evo-chips" id="rel-periodos"></div>
+      <div class="evo-stats" id="rel-placar" style="margin-top:12px;"></div>
+      <div id="rel-mapa" style="margin-top:12px;"></div>
+      <div class="evo-lista-titulo">Pontos de atenção</div>
+      <div id="rel-alertas"></div>
+      <div class="evo-lista-titulo">Músculos</div>
+      <div id="rel-musculos"></div>
+      <div class="evo-lista-titulo">Equilíbrios</div>
+      <div id="rel-equilibrios"></div>
+      <div class="evo-lista-titulo">Rotina</div>
+      <div id="rel-rotina"></div>
+      <div class="evo-lista-titulo">Exame de faixa</div>
+      <div id="rel-exame"></div>
+      <div class="modal-buttons" style="margin-top:16px;">
+        <button type="button" class="btn-action" onclick="copiarRelatorioCorpo()"><svg class="ic ic-s"><use href="#i-copy"></use></svg> Copiar</button>
+        <button type="button" class="btn-action" onclick="exportarRelatorioCorpoPNG()"><svg class="ic ic-s"><use href="#i-image"></use></svg> PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v5.4: mover treino entre turnos -->
+  <div id="modal-mover-treino" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Mover treino</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-mover-treino')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-desc" id="mover-treino-nome"></div>
+      <label class="clinical-label" for="mover-treino-dia">Dia</label>
+      <select id="mover-treino-dia" class="select-foco" style="width:100%;"></select>
+      <label class="clinical-label" for="mover-treino-turno" style="margin-top:10px;">Turno</label>
+      <select id="mover-treino-turno" class="select-foco" style="width:100%;"></select>
+      <div class="modal-buttons">
+        <button type="button" class="btn-action" onclick="fecharModal('modal-mover-treino')">Cancelar</button>
+        <button type="button" class="btn-action btn-primario" onclick="confirmarMoverTreino()">Mover</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- Importa a lógica JavaScript modular -->
+  <?!= include('Scripts'); ?>
+  <?!= include('GooglePicker'); ?>
+</body>
+
+</html>

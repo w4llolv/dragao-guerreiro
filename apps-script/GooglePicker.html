@@ -1,0 +1,204 @@
+<script>
+  (function () {
+  'use strict';
+
+  var GOOGLE_PICKER_MIMETYPES = 'application/pdf,image/jpeg,image/png,image/webp';
+  var pickerLibraryState = 'not-loaded';
+  var pickerCallbacks = [];
+
+  function setPickerStatus(message) {
+    var status = document.getElementById('dossie-drive-status');
+    if (status) status.textContent = message;
+  }
+
+  function setPickerButtonBusy(isBusy) {
+    var button = document.getElementById('btn-selecionar-laudo-drive');
+    if (button) button.disabled = !!isBusy;
+  }
+
+  function showPickerError(message) {
+    setPickerButtonBusy(false);
+    setPickerStatus(message + ' Você também pode colar o link manualmente.');
+    if (typeof mostrarToast === 'function') mostrarToast(message, 'error');
+    else console.error(message);
+  }
+
+  function finishLibraryLoad(error) {
+    pickerLibraryState = error ? 'failed' : 'loaded';
+    var callbacks = pickerCallbacks.slice();
+    pickerCallbacks = [];
+    callbacks.forEach(function (callback) {
+      try { callback(error || null); }
+      catch (callbackError) { console.error(callbackError); }
+    });
+  }
+
+  function ensurePickerLibrary(callback) {
+    if (window.google && window.google.picker) {
+      callback(null);
+      return;
+    }
+
+    pickerCallbacks.push(callback);
+
+    if (pickerLibraryState === 'loading') return;
+    if (pickerLibraryState === 'loaded') {
+      if (window.google && window.google.picker) {
+        var callbacks = pickerCallbacks.slice();
+        pickerCallbacks = [];
+        callbacks.forEach(function (cb) { cb(null); });
+      } else {
+        finishLibraryLoad(new Error('A biblioteca do Picker não ficou disponível.'));
+      }
+      return;
+    }
+
+    pickerLibraryState = 'loading';
+
+    function loadPickerModule() {
+      if (!window.gapi || typeof window.gapi.load !== 'function') {
+        finishLibraryLoad(new Error('A biblioteca Google API não carregou.'));
+        return;
+      }
+
+      try {
+        window.gapi.load('picker', {
+          callback: function () {
+            if (window.google && window.google.picker) finishLibraryLoad(null);
+            else finishLibraryLoad(new Error('O módulo Google Picker não ficou disponível.'));
+          },
+          onerror: function () {
+            finishLibraryLoad(new Error('Falha ao carregar o módulo Google Picker.'));
+          },
+          timeout: 15000,
+          ontimeout: function () {
+            finishLibraryLoad(new Error('O carregamento do Google Picker excedeu o tempo limite.'));
+          }
+        });
+      } catch (error) {
+        finishLibraryLoad(error);
+      }
+    }
+
+    if (window.gapi && typeof window.gapi.load === 'function') {
+      loadPickerModule();
+      return;
+    }
+
+    var existingScript = document.querySelector('script[data-google-api-loader="true"]');
+    if (existingScript) {
+      existingScript.addEventListener('load', loadPickerModule, { once: true });
+      existingScript.addEventListener('error', function () {
+        finishLibraryLoad(new Error('Não foi possível carregar api.js do Google.'));
+      }, { once: true });
+      return;
+    }
+
+    var script = document.createElement('script');
+    script.src = 'https://apis.google.com/js/api.js';
+    script.async = true;
+    script.defer = true;
+    script.setAttribute('data-google-api-loader', 'true');
+    script.onload = loadPickerModule;
+    script.onerror = function () {
+      finishLibraryLoad(new Error('Não foi possível carregar api.js do Google.'));
+    };
+    document.head.appendChild(script);
+  }
+
+  function handlePickerSelection(data) {
+    if (!data || !window.google || !google.picker) return;
+
+    if (data.action === google.picker.Action.CANCEL) {
+      setPickerButtonBusy(false);
+      setPickerStatus('Seleção cancelada. Você pode escolher outro arquivo ou colar o link manualmente.');
+      return;
+    }
+
+    if (data.action !== google.picker.Action.PICKED || !data.docs || !data.docs.length) {
+      setPickerButtonBusy(false);
+      return;
+    }
+
+    var file = data.docs[0];
+    if (!file || !file.id) {
+      showPickerError('O Google Drive não retornou o identificador do arquivo.');
+      return;
+    }
+
+    var linkField = document.getElementById('dossie-link-rm');
+    if (!linkField) {
+      showPickerError('Não encontrei o campo de link do laudo no formulário.');
+      return;
+    }
+
+    linkField.value = file.url || ('https://drive.google.com/open?id=' + encodeURIComponent(file.id));
+    linkField.dispatchEvent(new Event('input', { bubbles: true }));
+    linkField.dispatchEvent(new Event('change', { bubbles: true }));
+
+    setPickerButtonBusy(false);
+    setPickerStatus('Arquivo selecionado: ' + (file.name || 'Laudo do Drive') +
+      '. Clique em “Salvar Dossiê Médico” para registrar o link.');
+    if (typeof mostrarToast === 'function') {
+      mostrarToast('Laudo selecionado. Clique em “Salvar Dossiê Médico” para registrar.');
+    }
+  }
+
+  window.abrirSeletorGoogleDrive = function () {
+    var button = document.getElementById('btn-selecionar-laudo-drive');
+    if (button && button.disabled) return;
+
+    setPickerButtonBusy(true);
+    setPickerStatus('Conectando ao Google Drive...');
+
+    if (!window.google || !google.script || !google.script.run) {
+      showPickerError('O serviço do Google Apps Script não está disponível nesta tela.');
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function (config) {
+        if (!config || !config.apiKey || !config.oauthToken || !config.appId) {
+          showPickerError('Configuração incompleta. Confira GOOGLE_PICKER_API_KEY nas Propriedades do script.');
+          return;
+        }
+
+        ensurePickerLibrary(function (loadError) {
+          if (loadError) {
+            showPickerError(loadError.message || 'Falha ao carregar o Google Picker.');
+            return;
+          }
+
+          try {
+            var view = new google.picker.DocsView(google.picker.ViewId.DOCS);
+            view.setMimeTypes(GOOGLE_PICKER_MIMETYPES);
+            view.setIncludeFolders(false);
+
+            var picker = new google.picker.PickerBuilder()
+              .addView(view)
+              .setOAuthToken(config.oauthToken)
+              .setDeveloperKey(config.apiKey)
+              .setAppId(String(config.appId))
+              // O app é publicado como Web App em script.google.com. Neste contexto,
+              // google.script.host.origin retorna docs.google.com, que causa conflito.
+.setOrigin('https://script.google.com')
+              .setTitle('Selecione o laudo de RM')
+              .setCallback(handlePickerSelection)
+              .build();
+
+            picker.setVisible(true);
+            setPickerButtonBusy(false);
+            setPickerStatus('Selecione um PDF ou imagem na janela do Google Drive.');
+          } catch (error) {
+            showPickerError('Erro ao abrir o Google Picker: ' + (error.message || error));
+          }
+        });
+      })
+      .withFailureHandler(function (error) {
+        showPickerError('Erro ao obter acesso ao Google Drive: ' +
+          (error && error.message ? error.message : String(error)));
+      })
+      .obterConfiguracaoGooglePicker();
+  };
+})();
+</script>
