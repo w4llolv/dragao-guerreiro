@@ -54,6 +54,14 @@ function doGet() {
 }
 
 /**
+ * v8.5: versão do app, mostrada em ⋯ › Sobre. Vem de DIAG_VERSAO (Diagnostico.gs), que muda a cada entrega.
+ * @returns {string} Ex.: "8.5".
+ */
+function getVersaoApp() {
+  return String(DIAG_VERSAO).replace(/^v/i, "");
+}
+
+/**
  * Inclui um arquivo HTML parcial dentro do template (usado em Index.html como <?!= include('Estilo') ?>).
  * @param {string} filename Nome do arquivo HTML sem extensão.
  * @returns {string} Conteúdo do arquivo.

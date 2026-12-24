@@ -3,13 +3,24 @@
 Casca (PWA) do aplicativo pessoal de treinos **Dragão Guerreiro**, publicada no GitHub Pages:
 https://w4llolv.github.io/dragao-guerreiro/
 
-O aplicativo em si roda no **Google Apps Script** (planilha + Web App). Este repositório só guarda
-a página de abertura instalável e as imagens que o app carrega.
+O aplicativo em si roda no **Google Apps Script** (planilha + Web App). Este repositório guarda a página
+de abertura instalável, as imagens que o app carrega e o **código completo e mais atual** do app: a cada
+versão enviada para colar no Apps Script, a pasta `apps-script/` é atualizada junto.
+
+## Instalar no celular
+
+Abra a página acima no celular:
+
+- **Android (Chrome):** ⋮ > **Instalar app**.
+- **iPhone (Safari):** Compartilhar > **Adicionar à Tela de Início**.
 
 ## Arquivos
 
 | Caminho | Para que serve |
 |---|---|
+| `apps-script/` | Código do app, igual ao do projeto no Apps Script (`.gs`, `Index`, `Estilo`, `Scripts`, `GooglePicker`). |
+| `CHANGELOG.md` | Novidades: o que mudou em cada versão (é o que abre no menu ⋮ do app). |
+| `versao.json` | Versão mostrada na página de abertura. |
 | `index.html` | Página de abertura com o botão "Abrir aplicativo" (link do Web App do Apps Script). |
 | `manifest.json` | Configuração de instalação do PWA (nome, cores, ícones). |
 | `service-worker.js` | Guarda a página de abertura em cache. O app continua precisando de internet. |

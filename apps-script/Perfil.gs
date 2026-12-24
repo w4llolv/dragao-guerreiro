@@ -376,9 +376,12 @@ function trocarExercicioNaFichaApp(nomeFicha, exAntigo, exNovo, presc) {
     const i = vals.findIndex(r => String(r[0]).trim() === fid && String(r[2]).trim().toUpperCase() === idA);
     if (i < 0) throw new Error("\"" + a.nome + "\" não está mais na ficha.");
     aba.getRange(i + 2, 3).setValue(idN);
-    if (String(presc || "").trim()) aba.getRange(i + 2, 4).setValue(String(presc).trim().slice(0, 60));
+    const mudouTipo = !!String(presc || "").trim();
+    if (mudouTipo) aba.getRange(i + 2, 4).setValue(String(presc).trim().slice(0, 60));
+    // v8.5: leva junto as prescrições por fase (menos quando muda de repetição para tempo ou o contrário)
+    const fases = mudouTipo ? 0 : faseTrocarExercicio_(ss, fid, a, n);
     SpreadsheetApp.flush();
-    return { sucesso: true, mensagem: "Ficha atualizada: " + a.nome + " → " + n.nome + ".", biblioteca: getBibliotecaTreinos() };
+    return { sucesso: true, fases: fases, mensagem: "Ficha atualizada: " + a.nome + " → " + n.nome + (fases ? " (com as prescrições das fases)." : "."), biblioteca: getBibliotecaTreinos() };
   } catch (e) { console.error(e.stack || e); return { sucesso: false, mensagem: e.message }; }
   finally { lock.releaseLock(); }
 }
@@ -398,10 +401,14 @@ function getFichaParaEditar(nome) {
     const linha = datLer_(ss, EST_ABAS.fichas).filter(r => normChaveExata_(limparPrefixoTreino(r[1])) === k)[0];
     if (!linha) throw new Error("Ficha \"" + nome + "\" não encontrada.");
     const id = String(linha[0]).trim();
-    const nomeEx = {};
-    datLer_(ss, EST_ABAS.exercicios).forEach(r => { nomeEx[String(r[0]).trim().toUpperCase()] = String(r[1] || "").trim(); });
+    const nomeEx = {}, foraEx = {};
+    datLer_(ss, EST_ABAS.exercicios).forEach(r => {
+      const exId = String(r[0]).trim().toUpperCase();
+      nomeEx[exId] = String(r[1] || "").trim();
+      if (excForaDeCirculacao_(r[6])) foraEx[exId] = true;
+    });
     const itens = datLer_(ss, EST_ABAS.fichaEx).filter(r => String(r[0]).trim() === id).sort((a, b) => Number(a[1]) - Number(b[1]))
-      .map(r => ({ id: String(r[2]).trim().toUpperCase(), nome: nomeEx[String(r[2]).trim().toUpperCase()] || String(r[2]), presc: String(r[3] === undefined ? "" : r[3]) }));
+      .map(r => ({ id: String(r[2]).trim().toUpperCase(), nome: nomeEx[String(r[2]).trim().toUpperCase()] || String(r[2]), presc: String(r[3] === undefined ? "" : r[3]), arquivado: !!foraEx[String(r[2]).trim().toUpperCase()] }));
     return { sucesso: true, ficha: { id: id, nome: String(linha[1]).trim(), modId: String(linha[2] || "").trim(), grupo: String(linha[3] || "C").trim().toUpperCase(), icone: String(linha[5] || "").trim(), descricao: String(linha[4] || "").trim(), status: String(linha[9] || "ativa").trim(), itens: itens }, modalidades: mods };
   } catch (e) { console.error(e.stack || e); return { sucesso: false, mensagem: e.message }; }
 }
@@ -409,7 +416,8 @@ function getFichaParaEditar(nome) {
 /**
  * Cria (sem id) ou atualiza uma ficha pelo editor. Renomear: a Agenda passa a usar o nome novo e o antigo
  * vira apelido (o histórico continua no mesmo ID).
- * @param {{id?: string, nome: string, modId: string, grupo: string, icone: string, descricao: string, itens: Array<{id?: string, nome?: string, presc: string}>}} ficha
+ * @param {{id?: string, nome: string, modId: string, grupo: string, icone: string, descricao: string, itens: Array<{id?: string, nome?: string, presc: string, de?: string}>}} ficha
+ *   de (v8.5): ID do exercício que estava nesta linha antes de uma troca (leva as prescrições por fase).
  * @returns {{sucesso: boolean, mensagem: string, biblioteca?: Object[]}}
  */
 function salvarFichaApp(ficha) {
@@ -428,7 +436,7 @@ function salvarFichaApp(ficha) {
     const itens = (f.itens || []).map(it => {
       const alvo = excResolver_(cat, ap, it.id || it.nome);
       if (!alvo) throw new Error("Exercício \"" + (it.nome || it.id) + "\" não está no catálogo.");
-      return { id: alvo.id, presc: String(it.presc === undefined ? "" : it.presc).trim().slice(0, 60) };
+      return { id: alvo.id, nome: alvo.nome, de: String(it.de || "").trim(), presc: String(it.presc === undefined ? "" : it.presc).trim().slice(0, 60) };
     });
     if (!itens.length) throw new Error("A ficha precisa de pelo menos um exercício.");
     const vistos = {};
@@ -459,6 +467,12 @@ function salvarFichaApp(ficha) {
     const novas = ficam.concat(itens.map((it, n) => [id, n + 1, it.id, it.presc]));
     if (dadosFE.length) abaFE.getRange(2, 1, dadosFE.length, 4).clearContent();
     abaFE.getRange(2, 1, novas.length, 4).setValues(novas);
+
+    // v8.5: exercícios trocados levam as prescrições por fase (se o antigo não ficou em outra linha da ficha)
+    itens.forEach(it => {
+      const antigo = it.de && it.de.toUpperCase() !== String(it.id).toUpperCase() ? excPorId_(cat, it.de) : null;
+      if (antigo && !itens.some(x => String(x.id).toUpperCase() === antigo.id.toUpperCase())) faseTrocarExercicio_(ss, id, antigo, it);
+    });
 
     // Renomeou: agenda segue com o nome novo e o antigo vira apelido
     let agenda = 0;

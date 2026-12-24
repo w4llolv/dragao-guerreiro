@@ -157,15 +157,26 @@ function fechExerciciosDivida_(ss, dividas) {
     const id = String(r[0] || "").trim().toUpperCase();
     if (id) info[id] = { nome: String(r[1] || "").trim(), status: String(r[6] || "").trim().toLowerCase(), presc: String(r[9] || "").trim(), grupo: normTexto_(r[10]) };
   });
+  const papeis = fasePapeis_(ss);
+  const deCasa = id => ["cardapio", "kit"].some(p => papeis[p] && papeis[p].id === id);   // Fisioterapia e Kit Tornozelo
   const ativas = {};
-  datLer_(ss, EST_ABAS.fichas).forEach(r => { if (String(r[9] || "ativa").toLowerCase() === "ativa" && normChaveExata_(r[1]) !== normChaveExata_(FECH_FICHA_DIVIDA)) ativas[String(r[0]).trim()] = true; });
-  const uso = {};
-  datLer_(ss, EST_ABAS.fichaEx).forEach(r => { if (ativas[String(r[0]).trim()]) { const id = String(r[2]).trim().toUpperCase(); uso[id] = (uso[id] || 0) + 1; } });
+  datLer_(ss, EST_ABAS.fichas).forEach(r => { if (String(r[9] || "ativa").toLowerCase() === "ativa" && normChaveExata_(r[1]) !== normChaveExata_(FECH_FICHA_DIVIDA)) ativas[String(r[0]).trim()] = deCasa(String(r[0]).trim()) ? "casa" : "academia"; });
+  const uso = {}, usoAcademia = {};
+  datLer_(ss, EST_ABAS.fichaEx).forEach(r => {
+    const tipo = ativas[String(r[0]).trim()];
+    if (!tipo) return;
+    const id = String(r[2]).trim().toUpperCase();
+    uso[id] = (uso[id] || 0) + 1;
+    if (tipo === "academia") usoAcademia[id] = true;
+  });
+  // v8.5: exercício que hoje só está na Fisioterapia ou no Kit Tornozelo (ex.: Slider Posterior, que não funciona
+  // no piso da academia) não entra na Dívida. Voltou para uma ficha de academia, volta a ser sugerido.
+  const soForaDaAcademia = id => !!uso[id] && !usoAcademia[id];
   const usados = {}, porMusculo = [];
   dividas.forEach(d => {
     const cands = Object.keys(mapa).filter(id => {
       const x = mapa[id], i = info[id] || {};
-      return i.status === "ativo" && (x.p || []).indexOf(d.cod) >= 0 && !FECH_GRUPOS_FORA.test(i.grupo || "") && !/kung fu|tai chi|chi kung|fisioterapia|corrida|esteira|bike/i.test(i.nome || "");
+      return i.status === "ativo" && !soForaDaAcademia(id) && (x.p || []).indexOf(d.cod) >= 0 && !FECH_GRUPOS_FORA.test(i.grupo || "") && !/kung fu|tai chi|chi kung|fisioterapia|corrida|esteira|bike/i.test(i.nome || "");
     }).sort((a, b) => ((mapa[b].p[0] === d.cod) - (mapa[a].p[0] === d.cod)) || ((uso[b] || 0) - (uso[a] || 0)) || info[a].nome.localeCompare(info[b].nome));
     const escolhidos = cands.filter(id => !usados[id]).slice(0, 2);
     escolhidos.forEach(id => { usados[id] = true; });

@@ -13,7 +13,7 @@
  * Valida tudo antes de escrever, usa lock contra gravações simultâneas e, se qualquer passo falhar,
  * desfaz o que esta tentativa escreveu.
  * @param {{dataIso: string, nomeTreino: string, horaInicio?: string, horaFim?: string, pernas?: string,
- *   itens: Array<{exercicio: string, valor: number, unidade: string, observacao: string, substitui?: string, tempoSeg?: number, teste?: boolean}>,
+ *   itens: Array<{exercicio: string, valor: number, unidade: string, observacao: string, substitui?: string, tempoSeg?: number, teste?: boolean, nota?: string}>,
  *   clinico?: {dor: number, inchaco?: string, observacoes?: string, localAfetado?: string, linkRm?: string}}} payload
  *   Dados da tela de execução. pernas = "leves" | "ok" | "pesadas"; dor de 0 a 3.
  * @returns {{sucesso: boolean, mensagem: string, clinicoSalvo: boolean}}
@@ -59,7 +59,7 @@ function salvarExecucaoCompleta(payload) {
     const hFim = /^\d{2}:\d{2}$/.test(String(payload.horaFim || "")) ? String(payload.horaFim) : "";
     // Termômetro de pernas ("leves" | "ok" | "pesadas"), opcional
     const pernas = ["leves", "ok", "pesadas"].indexOf(String(payload.pernas || "")) >= 0 ? String(payload.pernas) : "";
-    regNovo = gravarExecucaoNova_(ss, dataIso, nomeTreino, linhas.map((l, i) => ({ exercicio: l[2], valor: l[3], unidade: l[4], observacao: l[5], substitui: String(payload.itens[i].substitui || "").trim(), tempoSeg: Number(payload.itens[i].tempoSeg) || 0, teste: payload.itens[i].teste === true })), "app", { inicio: hInicio, fim: hFim, pernas: pernas });
+    regNovo = gravarExecucaoNova_(ss, dataIso, nomeTreino, linhas.map((l, i) => ({ exercicio: l[2], valor: l[3], unidade: l[4], observacao: l[5], substitui: String(payload.itens[i].substitui || "").trim(), tempoSeg: Number(payload.itens[i].tempoSeg) || 0, teste: payload.itens[i].teste === true, nota: String(payload.itens[i].nota || "").replace(/[\[\]|]/g, " ").trim().slice(0, 80) })), "app", { inicio: hInicio, fim: hFim, pernas: pernas });
 
     if (clin) {
       const dor = Number(clin.dor) || 0;

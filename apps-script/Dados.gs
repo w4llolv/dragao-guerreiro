@@ -107,21 +107,22 @@ function datTextoSerie_(s) {
  * uma linha por exercício de cada sessão. É a base de leitura das telas de semana, ficha,
  * histórico de cargas e relatório clínico.
  * @param {Spreadsheet} ss Planilha.
- * @returns {Array<Array<*>>} Cabeçalho + linhas [Data ISO, Treino, Exercício, Valor, Unidade, Observações].
+ * @returns {Array<Array<*>>} Cabeçalho + linhas [Data ISO, Treino, Exercício, Valor, Unidade, Observações, Valor sem teste].
  *   Valor/Unidade = melhor carga (kg), nível, distância (km), tempo (seg ou min) ou reps;
  *   Observações = "[S1: ... | S2: ...]" quando há várias séries.
+ *   v8.5: Valor sem teste = o mesmo valor ignorando séries de teste de limite ("" se só houve teste).
  */
 function obterLinhasProgresso_(ss) {
   const m = datCarregar_(ss);
   const porSessao = {};
   m.series.forEach(s => { (porSessao[s.sessao] = porSessao[s.sessao] || []).push(s); });
-  const out = [["Data", "Treino", "Exercício", "Valor_Numerico", "Unidade_Medida", "Observacoes_Texto"]];
+  const out = [["Data", "Treino", "Exercício", "Valor_Numerico", "Unidade_Medida", "Observacoes_Texto", "Valor_Sem_Teste"]];
   const ordenadas = m.sessoes.slice().sort((a, b) => a.iso.localeCompare(b.iso) || a.id.localeCompare(b.id));
   ordenadas.forEach(se => {
     const ficha = m.fichas[se.ficha];
     const nomeTreino = ficha ? ficha.nome : "";
     const serSes = (porSessao[se.id] || []).slice().sort((a, b) => a.ordem - b.ordem || a.n - b.n);
-    if (!serSes.length) { out.push([se.iso, nomeTreino, "", 1, "sessão", se.obs]); return; }
+    if (!serSes.length) { out.push([se.iso, nomeTreino, "", 1, "sessão", se.obs, 1]); return; }
     const grupos = [];
     const mapa = {};
     serSes.forEach(s => {
@@ -150,7 +151,14 @@ function obterLinhasProgresso_(ss) {
       if (multi && textos.length) obs = "[" + textos.join(" | ") + "]";
       else obs = (g.series[0].obs || "").replace(/\s*·?\s*origem: Progresso L\d+/, "").replace(/reps não registradas/, "").replace(/^[\s·]+|[\s·]+$/g, "");
       if (!obs && !multi) obs = obsLivre;
-      out.push([se.iso, nomeTreino, nomeEx, valor, unidade, obs]);
+      let semTeste = valor;
+      if (g.series.some(s => /teste de limite/i.test(s.obs))) {
+        const campo = { kg: "carga", "nível": "nivel", km: "dist", reps: "reps", seg: "tempo", min: "tempo" }[unidade];
+        const v = g.series.filter(s => !/teste de limite/i.test(s.obs) && tem(s[campo])).map(s => Number(s[campo]));
+        semTeste = v.length ? Math.max.apply(null, v) : "";
+        if (semTeste !== "" && unidade === "min") semTeste = Math.round(semTeste / 60 * 100) / 100;
+      }
+      out.push([se.iso, nomeTreino, nomeEx, valor, unidade, obs, semTeste]);
     });
   });
   return out;
@@ -252,7 +260,8 @@ function datProximoId_(aba, prefixo, largura) {
  * @param {Spreadsheet} ss Planilha.
  * @param {string} dataIso Data do treino (AAAA-MM-DD).
  * @param {string} nomeTreino Nome da ficha.
- * @param {Array<{exercicio: string, valor: number, unidade: string, observacao: string, substitui: string, tempoSeg: number, teste: boolean}>} itens Exercícios.
+ * @param {Array<{exercicio: string, valor: number, unidade: string, observacao: string, substitui: string, tempoSeg: number, teste: boolean, nota: string}>} itens Exercícios.
+ *   nota (v8.5): texto curto gravado na 1ª série (ex.: "lado mais fraco: esquerdo · outro lado: 12 reps").
  * @param {string} origemSessao Origem gravada na sessão ("app").
  * @param {{inicio: string, fim: string, pernas: string}} horas Horário (HH:MM) e termômetro de pernas.
  * @returns {{sesInicio: number, sesQtd: number, serInicio: number, serQtd: number, fichaInicio: number, fichaQtd: number,
@@ -354,6 +363,7 @@ function gravarExecucaoNova_(ss, dataIso, nomeTreino, itens, origemSessao, horas
     datSeriesDeLinha_(valor, unidade, String(x.it.observacao || "").trim(), x.it.tempoSeg).forEach((s, iS) => {
       serieN[x.exId] = (serieN[x.exId] || 0) + 1;
       let obsSerie = (subst && iS === 0) ? (s.obs ? s.obs + " · " : "") + "substitui: " + subst : s.obs;
+      if (x.it.nota && iS === 0) obsSerie = (obsSerie ? obsSerie + " · " : "") + x.it.nota;   // v8.5: lado mais fraco
       if (x.it.teste) obsSerie = (obsSerie ? obsSerie + " · " : "") + "teste de limite";   // v6.2: Evolução marca a sessão como teste
       linhasSer.push([proxSer(), sessaoId, x.exId, ordemPorEx[x.exId], serieN[x.exId], subst ? "substituto" : (planejado[fichaId + "|" + x.exId] ? "planejado" : "extra"),
         s.carga, s.reps, s.tempo, s.dist, s.nivel, obsSerie]);

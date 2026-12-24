@@ -5598,12 +5598,7 @@
   .palacio-linha-dias { flex-shrink: 0; font-size: .76rem; font-weight: 700; color: var(--gold); white-space: nowrap; }
   .palacio-linha.is-overdue .palacio-linha-dias { color: var(--warning); }
   .palacio-linha.is-today { border-color: rgba(216, 180, 90, .45); }
-  /* v8.1: "Trocar também na ficha" e ⚙ Categorias */
-  .troca-sempre { display: flex; align-items: flex-start; gap: 8px; margin: 2px 2px 8px; padding: 8px 10px; border-radius: 8px; font-size: .84em; line-height: 1.4;
-    border: 1px solid rgba(216, 180, 90, .3); background: rgba(216, 180, 90, .08); cursor: pointer; }
-  .troca-sempre[hidden] { display: none; }
-  .troca-sempre input { margin-top: 2px; flex-shrink: 0; }
-  .troca-sempre b { color: var(--gold); }
+  /* v8.1: ⚙ Categorias */
   .aj-cat-row { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; }
   .aj-cat-row small { color: var(--text-muted); font-size: .74em; }
   /* v8.3: tela de conclusão — panda em linhas e um cartão por exercício (total + melhor série) */
@@ -5628,4 +5623,31 @@
   .catalog-chipbar .catalog-chip { min-height: 36px; padding: 5px 12px; font-size: .78em; }
   #catalogo-filtro-cat[hidden] { display: none; }
   .hoje-cena.sem-img { aspect-ratio: auto; height: 150px; }
+  /* v8.5: troca de exercício — só hoje ou sempre */
+  .troca-vale { margin: 2px 2px 10px; padding: 10px; border-radius: 10px; border: 1px solid rgba(216, 180, 90, .3); background: rgba(216, 180, 90, .08); }
+  .troca-vale[hidden] { display: none; }
+  .troca-vale-rot { font-size: .8em; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .troca-vale .pa-modo { margin: 0 0 6px; }
+  .troca-vale small { display: block; color: var(--text-muted); font-size: .76em; line-height: 1.4; }
+  /* v8.5: exercício unilateral — regra e lados diferentes */
+  .uni-box { margin: 2px 0 8px; font-size: .78em; line-height: 1.45; color: var(--text-muted); }
+  .uni-dica b { color: var(--gold); }
+  .uni-abrir { border: 0; background: transparent; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; cursor: pointer; }
+  .uni-lados { margin-top: 4px; padding: 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .02); }
+  .uni-lados[hidden] { display: none; }
+  .uni-linha { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .uni-linha > span:first-child { flex: 1 1 112px; color: var(--text); }
+  .uni-lado { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: var(--text-muted); font: inherit; font-weight: 700; cursor: pointer; }
+  .uni-lado.on { border-color: var(--gold); color: var(--gold); background: rgba(241, 196, 15, .10); }
+  .uni-outro { width: 72px; }
+  .ef-arquivado { margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-size: .72em; font-weight: 600; color: var(--warning); border: 1px solid var(--warning); white-space: nowrap; }
+  /* v8.5: menu e sobre */
+  .app-menu-btn { color: var(--gold); width: 44px; height: 44px; flex-shrink: 0; }
+  .sobre-app { text-align: center; padding: 4px 6px 8px; }
+  .sobre-logo { width: 112px; height: 112px; object-fit: contain; border-radius: 24px; }
+  .sobre-logo-emoji { display: inline-flex; align-items: center; justify-content: center; font-size: 72px; }
+  .sobre-app h3 { margin: 10px 0 2px; color: var(--primary); }
+  .sobre-versao { font-size: .84em; font-weight: 700; color: var(--gold); }
+  .sobre-app p { margin: 12px 0 0; font-size: .9em; line-height: 1.5; color: var(--text); }
+  .sobre-app .sobre-priv { font-size: .76em; color: var(--text-muted); }
 </style>

@@ -85,7 +85,9 @@ function classificarModoInput(nomeExercicio, seriesReps, categoria) {
     ex.includes("equilibrio") ||
     ex.includes("hollow") ||
     ex.includes("suspensão") ||
-    ex.includes("suspensao")
+    ex.includes("suspensao") ||
+    ex.includes("pendurar") ||         // v8.5
+    ex.includes("copenhagen")
   ) {
     return { modoInput: "isometria", unidadePadrao: "seg" };
   }
@@ -114,8 +116,6 @@ function classificarModoInput(nomeExercicio, seriesReps, categoria) {
     ex.includes("elástico") ||
     ex.includes("elastico") ||
     ex.includes("lombar no solo") ||
-    ex.includes("elevação pélvica") ||
-    ex.includes("elevacao pelvica") ||
     ex.includes("remada invertida") ||
     ex.includes("pike") ||
     ex.includes("mountain") ||
@@ -139,16 +139,18 @@ function classificarModoInput(nomeExercicio, seriesReps, categoria) {
 }
 
 /**
- * Diz se o exercício é unilateral (registro por lado), pelo nome ou pela descrição.
+ * Diz se o exercício é unilateral (registro por lado), pelo nome ou pela prescrição ("5 por lado").
+ * v8.5: a descrição da FICHA não entra mais (ela citava "búlgaro" e marcava todos os exercícios como unilaterais).
  * @param {string} nomeExercicio Nome do exercício.
- * @param {string} descricao Descrição da ficha/linha.
+ * @param {string} descricao Prescrição da linha.
  * @returns {boolean}
  */
 function verificarUnilateral(nomeExercicio, descricao) {
   const txt = (String(nomeExercicio || "") + " " + String(descricao || "")).toLowerCase();
   return txt.includes("unilateral") || txt.includes("unipodal") || txt.includes("búlgaro") || txt.includes("bulgaro") ||
     txt.includes("afundo") || txt.includes("uma perna") || txt.includes("alternada") || txt.includes("abdução de quadril") ||
-    txt.includes("extensão de quadril") || txt.includes("chute") || txt.includes("por lado");
+    txt.includes("extensão de quadril") || txt.includes("chute") || txt.includes("por lado") ||
+    txt.includes("por perna") || txt.includes("por braço") || txt.includes("copenhagen") || txt.includes("prancha lateral");   // v8.5
 }
 
 /**
@@ -221,7 +223,7 @@ function inferirPerfisTreino_(treino) {
  * Biblioteca completa de fichas (ativas e arquivadas) com os exercícios, a prescrição do dia
  * (fase + termômetro de pernas), perfis e resumo de equipamento.
  * @returns {Object[]} Fichas: {fichaId, nome, nomeExibicao, categoria, categoriaNome, papeis[], grupo, descricao, icone, status,
- *   arquivada, faseNota, exercicios[], perfis[], equipamentos[], equipamentoResumo, daParaCasa}.
+ *   arquivada, faseNota, avisoFicha, exercicios[], perfis[], equipamentos[], equipamentoResumo, daParaCasa}.
  *   categoria = nome original da modalidade (regras); categoriaNome = nome mostrado (v8.1); papeis = papéis da ficha (FASE_PAPEIS).
  */
 function getBibliotecaTreinos() {
@@ -260,7 +262,7 @@ function itemDeFicha_(mapaGuia, exercicio, seriesReps, descricao, categoria) {
     modoInput: configInput.modoInput,
     unidadePadrao: configInput.unidadePadrao,
     equipamento: infoGuia.equipamento || "",
-    ehUnilateral: verificarUnilateral(exercicio, descricao)
+    ehUnilateral: verificarUnilateral(exercicio, seriesReps)
   };
 }
 
@@ -274,8 +276,12 @@ function itemDeFicha_(mapaGuia, exercicio, seriesReps, descricao, categoria) {
  */
 function bibliotecaDasFichas_(ss) {
   const mapaGuia = obterMapaGuiaExercicios(ss);
-  const nomeEx = {};
-  datLer_(ss, EST_ABAS.exercicios).forEach(r => { nomeEx[String(r[0]).trim().toUpperCase()] = String(r[1] || "").trim(); });
+  const nomeEx = {}, foraEx = {};
+  datLer_(ss, EST_ABAS.exercicios).forEach(r => {
+    const id = String(r[0]).trim().toUpperCase();
+    nomeEx[id] = String(r[1] || "").trim();
+    if (excForaDeCirculacao_(r[6])) foraEx[id] = true;       // v8.5: arquivado ou fundido
+  });
   const nomeMod = {}, exibMod = {};
   datLer_(ss, EST_ABAS.modalidades).forEach(r => {
     nomeMod[String(r[0]).trim()] = String(r[1] || "").trim();
@@ -302,8 +308,13 @@ function bibliotecaDasFichas_(ss) {
     const id = String(r[0]).trim(), nome = String(r[1] || "").trim();
     const st = String(r[9] || "ativa").trim().toLowerCase() || "ativa";
     if (!id || !nome || (st !== "ativa" && st !== "arquivada")) return;     // fichas "a revisar" criadas num treino ficam de fora
-    const itens = (porFicha[id] || []).slice().sort((a, b) => a.ordem - b.ordem).filter(x => nomeEx[x.ex]);
-    if (!itens.length) return;
+    const todos = (porFicha[id] || []).slice().sort((a, b) => a.ordem - b.ordem).filter(x => nomeEx[x.ex]);
+    if (!todos.length) return;
+    // v8.5: exercício arquivado não entra no treino do dia; a ficha avisa para você trocar (se todos estiverem
+    // arquivados, a ficha continua como está, para não sumir da Biblioteca)
+    const ativos = todos.filter(x => !foraEx[x.ex]);
+    const itens = ativos.length ? ativos : todos;
+    const saiu = ativos.length ? todos.filter(x => foraEx[x.ex]).map(x => nomeEx[x.ex]) : [];
     const categoria = nomeMod[String(r[2] || "").trim()] || "";          // nome original: usado nas regras
     const categoriaNome = exibMod[String(r[2] || "").trim()] || categoria; // v8.1: nome mostrado na tela
     const descricao = String(r[4] || "").trim();
@@ -326,6 +337,7 @@ function bibliotecaDasFichas_(ss) {
     }
     lista.push({
       fichaId: id, faseNota: faseNota,
+      avisoFicha: saiu.length ? "⚠️ Fora do treino (arquivado): " + saiu.join(", ") + ". Troque em Pergaminhos › ficha › Editar." : "",
       status: st, arquivada: st === "arquivada", categoria: categoria, categoriaNome: categoriaNome, papeis: papelPorFicha[id] || [],
       nome: nome, nomeExibicao: limparPrefixoTreino(nome),
       grupo: String(r[3] || "C").trim().toUpperCase() || "C", descricao: descricao, icone: String(r[5] || "⚡").trim() || "⚡",
@@ -471,7 +483,10 @@ function getDetalhesTreino(nomeTreino, fichaOverride) {
   const recordePessoalMap = {};
   // v6.2: exercícios de força (séries) leem o histórico de TODAS as modalidades: a flexão do exame
   // de Kung Fu e a da academia são o mesmo exercício. Corrida, bike e sessões seguem por modalidade.
+  // v8.5: último valor e recorde por unidade ("10 kg" não vira "10 reps") e sem o teste de limite no último valor
+  // (o máximo do teste não vira a sugestão das séries; o recorde continua contando o teste).
   const G = { hist: {}, ult: {}, obs: {}, pr: {} };
+  const UN_MODO = { carga_reps: "kg", nivel_reps: "nivel", peso_corporal: "reps", isometria: "seg" };
 
   if (dadosProg) {
     for (let i = 1; i < dadosProg.length; i++) {
@@ -490,8 +505,12 @@ function getDetalhesTreino(nomeTreino, fichaOverride) {
       if (exRow && unidade.toLowerCase() !== "sessão") {
         const chavesG = Array.from(new Set([exRow.toLowerCase()].concat(obterSinonimosExercicio(exRow).map(x => x.toLowerCase()))));
         chavesG.forEach(chave => {
-          G.hist[chave] = formatado; G.ult[chave] = numVal; G.obs[chave] = obs;
-          if (G.pr[chave] === undefined || numVal > G.pr[chave]) G.pr[chave] = numVal;
+          G.hist[chave] = formatado; G.obs[chave] = obs;
+          const emMin = normTexto_(unidade) === "min", un = emMin ? "seg" : normTexto_(unidade), k = chave + "|" + un;
+          const val = emMin ? Math.round(numVal * 60) : numVal;
+          const semTeste = dadosProg[i][6];                 // "" = a sessão só teve teste de limite
+          if (semTeste !== "") G.ult[k] = emMin ? Math.round(Number(semTeste) * 60) : Number(semTeste);
+          if (G.pr[k] === undefined || val > G.pr[k]) G.pr[k] = val;
         });
       }
       if (modalidade && modalidadeLinha !== modalidade) continue;
@@ -545,8 +564,9 @@ function getDetalhesTreino(nomeTreino, fichaOverride) {
     const O = forca ? G.obs : ultimaObsSeriesMap, P = forca ? G.pr : recordePessoalMap;
 
     for (let s of sinonimos) {
+      const chaveNum = forca ? s + "|" + UN_MODO[item.modoInput] : s;
       if (H[s] !== undefined) {
-        ultVal = U[s];
+        ultVal = U[chaveNum] !== undefined ? U[chaveNum] : (forca ? ultVal : U[chaveNum]);
         if (item.modoInput === "nivel_reps" && ultVal !== "") {
           cargaAnt = `Nível ${ultVal}`;
         } else {
@@ -556,8 +576,8 @@ function getDetalhesTreino(nomeTreino, fichaOverride) {
       if (O[s]) {
         ultObs = O[s];
       }
-      if (P[s] && P[s] > pr) {
-        pr = P[s];
+      if (P[chaveNum] && P[chaveNum] > pr) {
+        pr = P[chaveNum];
       }
     }
 
@@ -570,6 +590,7 @@ function getDetalhesTreino(nomeTreino, fichaOverride) {
       modoInput: item.modoInput,
       unidadePadrao: item.unidadePadrao,
       ehUnilateral: item.ehUnilateral,
+      cargaOpcional: item.modoInput === "carga_reps" && /eleva[cç][aã]o p[eé]lvica/i.test(item.exercicio),   // v8.5: sem peso, grava as reps
       fatorVolume: txDe(item.exercicio) ? txDe(item.exercicio).fator : histFatorVolume_(item.exercicio, (mapaEquipFator[String(item.exercicio || "").toLowerCase()] || {}).equipamento || ""),
       musculos: txDe(item.exercicio) ? { p: txDe(item.exercicio).p, s: txDe(item.exercicio).s } : txMusculosDoTexto_(item.focoMuscular),
       cargaAnterior: cargaAnt,
@@ -646,7 +667,7 @@ function getCatalogoTroca() {
     if (treino && mapa[k].usadoEm.indexOf(treino) < 0) mapa[k].usadoEm.push(treino);
     if (!mapa[k].seriesReps || mapa[k].seriesReps === "-") mapa[k].seriesReps = String(seriesReps || "").trim() || mapa[k].seriesReps;
   };
-  getBibliotecaTreinos().forEach(t => (t.exercicios || []).forEach(e => consider(e.exercicio, t.categoria, e.seriesReps, t.nomeExibicao)));
+  getBibliotecaTreinos().forEach(t => (t.exercicios || []).forEach(e => consider(e.exercicio, t.categoria, e.prescricaoBase || e.seriesReps, t.nomeExibicao)));
   Object.keys(guia).forEach(k => consider(guia[k].exercicio || k, "", "", ""));
   return Object.keys(mapa).map(k => mapa[k]).sort((a, b) => a.exercicio.localeCompare(b.exercicio, "pt-BR"));
 }
@@ -657,20 +678,28 @@ function getCatalogoTroca() {
  * @param {string} nomeTreino Treino em andamento (define o contexto do histórico).
  * @param {string} nomeExercicio Exercício escolhido.
  * @param {string} seriesRepsSugerido Prescrição sugerida.
+ * @param {boolean=} doCatalogo v8.5: a prescrição veio do catálogo (na semana leve, reduz as séries como no resto da ficha).
  * @returns {Object} Um item no formato de getDetalhesTreino().exercicios.
  */
-function getExercicioParaTroca(nomeTreino, nomeExercicio, seriesRepsSugerido) {
+function getExercicioParaTroca(nomeTreino, nomeExercicio, seriesRepsSugerido, doCatalogo) {
   const nome = String(nomeExercicio || "").trim();
   if (!nome) throw new Error("Informe o nome do exercício.");
   const guia = obterMapaGuiaExercicios(SpreadsheetApp.getActiveSpreadsheet())[nome.toLowerCase()] || {};
-  const sr = String(seriesRepsSugerido || "3x10").trim();
+  let sr = String(seriesRepsSugerido || "3x10").trim();
+  if (doCatalogo) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const fase = faseDoDia_(ss, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd"));
+    const k = normChaveExata_(limparPrefixoTreino(nomeTreino));
+    const ficha = fase && fase.leve ? datLer_(ss, EST_ABAS.fichas).filter(r => normChaveExata_(limparPrefixoTreino(r[1])) === k)[0] : null;
+    if (ficha && String(ficha[7] || "").trim().toUpperCase() === "SIM") sr = faseReduzirSeries_(sr, fase.volume);
+  }
   const cfg = classificarModoInput(nome, sr, "");
   const modo = ["carga_reps", "nivel_reps", "peso_corporal", "isometria"].indexOf(cfg.modoInput) >= 0 ? cfg : { modoInput: "carga_reps", unidadePadrao: "kg" };
   const fichaTmp = {
     nome: nomeTreino, nomeExibicao: limparPrefixoTreino(nomeTreino), descricao: "", categoria: "", semFallbackTreino: true,
     exercicios: [{
       exercicio: nome, seriesReps: sr, descricaoLinha: "", focoMuscular: guia.focoMuscular || "", comoFazer: guia.comoFazer || "",
-      linkYoutube: guia.linkMidia || "", modoInput: modo.modoInput, unidadePadrao: modo.unidadePadrao, ehUnilateral: verificarUnilateral(nome, "")
+      linkYoutube: guia.linkMidia || "", modoInput: modo.modoInput, unidadePadrao: modo.unidadePadrao, ehUnilateral: verificarUnilateral(nome, sr)
     }]
   };
   const det = getDetalhesTreino(nomeTreino, fichaTmp);
@@ -772,7 +801,7 @@ function getCatalogoExercicios() {
       const item = registrar(e.exercicio);
       if (!item) return;
       if (item.fichas.indexOf(t.nomeExibicao) < 0) item.fichas.push(t.nomeExibicao);
-      if (!item.prescricao && e.seriesReps && e.seriesReps !== "-") item.prescricao = e.seriesReps;
+      if (!item.prescricao && e.seriesReps && e.seriesReps !== "-") item.prescricao = e.prescricaoBase || e.seriesReps;   // v8.5: a da ficha, não a da semana leve
       if (!item.grupo && t.categoria) item.grupo = t.categoria;
     }));
 

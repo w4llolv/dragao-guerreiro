@@ -12,6 +12,8 @@
  *   3. Todas as funções do servidor que o app chama existem? (prova que os .gs
  *      estão lá) e sobrou algum arquivo .gs que já devia ter saído?
  *   4. A página montada pelo doGet está inteira?
+ *   5. As fichas estão coerentes? (exercício arquivado, repetição em dias seguidos na semana de 6 dias,
+ *      prescrição de fase sem exercício na ficha)
  *
  * Só lê. Não altera nada.
  *
@@ -19,11 +21,11 @@
  * Se você colar os HTML de uma versão e este arquivo de outra, as assinaturas
  * vão divergir — isso não é defeito, é o diagnóstico avisando da mistura.
  */
-const DIAG_VERSAO = "v8.4.1";
+const DIAG_VERSAO = "v8.5";
 const DIAG_ASSINATURAS = {
-  Index: "35d3daf56ca4fc65",
-  Estilo: "80064f0d0977107f",
-  Scripts: "aa1986a9904cba4a",
+  Index: "92ca7ad42fc959e1",
+  Estilo: "af1c0ce6ab302a34",
+  Scripts: "0095617b41448e04",
   GooglePicker: "34abded183125506"
 };
 
@@ -37,12 +39,12 @@ const DIAG_ARQUIVOS = {
   "Base.gs": ["onOpen", "normTexto_", "normChaveExata_", "normParseSeries_", "normNumSerie_", "normParseSegmento_", "estId_"],
   "Biblioteca.gs": ["limparPrefixoTreino", "obterSinonimosExercicio", "classificarModoInput", "verificarUnilateral", "obterMapaGuiaExercicios", "inferirPerfisTreino_", "getBibliotecaTreinos", "itemDeFicha_", "bibliotecaDasFichas_", "resumirEquipamentoFicha_", "normalizarChaveModalidade_", "obterMapaCategoriasTreinos_", "obterChaveModalidade_", "fichaPorApelido_", "getDetalhesTreino", "getUltimasExecucoesFichas", "getCatalogoTroca", "getExercicioParaTroca", "getHistoricoCargas", "getCatalogoExercicios", "definirStatusFicha"],
   "Corrida.gs": ["corExerciciosDeCorrida_", "getPerfilCorrida", "getPlanoCorridaDados", "corGarantirColunasDesafios_"],
-  "Código.gs": ["normalizarNomeAba_", "obterAba_", "doGet", "include", "getIconDataUri", "getAppBootstrapData", "criarBackupPlanilha", "backupRotacionar_", "instalarBackupSemanal", "removerBackupSemanal", "obterConfiguracaoGooglePicker"],
+  "Código.gs": ["normalizarNomeAba_", "obterAba_", "doGet", "getVersaoApp", "include", "getIconDataUri", "getAppBootstrapData", "criarBackupPlanilha", "backupRotacionar_", "instalarBackupSemanal", "removerBackupSemanal", "obterConfiguracaoGooglePicker"],
   "Dados.gs": ["datLer_", "datIso_", "datCarregar_", "datFmtNum_", "datTextoSerie_", "obterLinhasProgresso_", "hallLinhasNovo_", "datSeriesDeLinha_", "datProximoId_", "gravarExecucaoNova_", "datGravarPernas_", "reverterExecucaoNova_", "datExcluirSessao_", "datTemSessao_"],
-  "Diagnostico.gs": ["diagnosticarApp", "diagAssinatura_", "diagSoCodigo_", "diagLocalizar_"],
+  "Diagnostico.gs": ["diagnosticarApp", "diagFichas_", "diagAssinatura_", "diagSoCodigo_", "diagLocalizar_"],
   "Exame.gs": ["exaHoraMin_", "exaMelhor_", "getProntidaoExame", "exaModoProva_", "definirModoProvaApp"],
   "Exercicios.gs": ["excForaDeCirculacao_", "excLerCatalogo_", "excPorId_", "excLerApelidos_", "excResolver_", "excRegistrarApelido_", "exRenomear_", "exFundir_", "excRegistrarFusao_", "excComLock_", "renomearExercicioApp", "fundirExerciciosApp", "exDesfazerFusao_", "desfazerFusao"],
-  "Fases.gs": ["faseIso_", "faseSomarDias_", "faseSegunda_", "faseDiasEntre_", "fasesLer_", "faseDoDia_", "prescricoesFase_", "faseReduzirSeries_", "faseAjustarPrescricao_", "faseRotulo_", "fasePapeis_", "faseTermometro_", "faseLerModelo_", "getSemanaModelo", "getFasesAjustes", "salvarRecessoApp"],
+  "Fases.gs": ["faseIso_", "faseSomarDias_", "faseSegunda_", "faseDiasEntre_", "fasesLer_", "faseDoDia_", "prescricoesFase_", "faseTrocarExercicio_", "faseReduzirSeries_", "faseAjustarPrescricao_", "faseRotulo_", "fasePapeis_", "faseTermometro_", "faseLerModelo_", "getSemanaModelo", "getFasesAjustes", "salvarRecessoApp"],
   "Fechamento.gs": ["fechIsoHoje_", "fechFmt_", "fechSemanaPadrao_", "fechCalcular_", "getFechamentoSemana", "fechExerciciosDivida_", "fechCtxFichas_", "fechAplicarFicha_", "montarFichaDividaApp", "marcarSemanaLeveApp"],
   "Hall.gs": ["listarDesafiosNormalizados_", "getDesafiosFuturos", "getDesafiosConcluidosPaginado", "marcarDesafioConcluido", "desColunas_", "salvarDesafio", "excluirDesafio", "obterMetasHallPadrao", "linhasMetasHall_", "getConfigApp", "classificarSessaoHall_", "getDadosConquistas", "hallSegundaIso_", "hallRitmoTexto_", "getDetalheModalidadeHall"],
   "Historico.gs": ["histFatorVolume_", "histMapaExercicios_", "histTem_", "histItensSessoes_", "histFichaIdPorNome_", "getResumoSessao", "histHora_", "histExtrasSessao_", "getEvolucaoExercicio"],
@@ -154,12 +156,48 @@ function diagnosticarApp() {
     L.push("✗ o doGet falhou ao montar a página: " + e.message);
   }
 
+  // ---- 5. as fichas ----
+  L.push("");
+  L.push("--- 5. AS FICHAS (conteúdo da planilha) ---");
+  try { diagFichas_().forEach(l => L.push(l)); }
+  catch (e) { L.push("! não consegui conferir as fichas: " + e.message); }
+
   L.push("");
   L.push("============ FIM ============");
   const texto = L.join("\n");
   console.log(texto);
   try { SpreadsheetApp.getUi().alert("Diagnóstico do app", texto, SpreadsheetApp.getUi().ButtonSet.OK); } catch (_) {}
   return texto;
+}
+
+/**
+ * v8.5: confere o conteúdo das fichas ativas. São avisos sobre a planilha, não defeitos do código.
+ *   - exercício arquivado ou fundido que ainda está numa ficha (o app o deixa fora do treino);
+ *   - semana de 6 dias (família div6 da Semana Modelo): exercício repetido em dias seguidos;
+ *   - Prescrições por Fase de um exercício que não está mais na ficha.
+ * @returns {string[]} Linhas do relatório.
+ */
+function diagFichas_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ex = {}, ficha = {}, itens = {}, out = [];
+  datLer_(ss, EST_ABAS.exercicios).forEach(r => { ex[String(r[0]).trim().toUpperCase()] = { nome: String(r[1] || "").trim(), fora: excForaDeCirculacao_(r[6]) }; });
+  datLer_(ss, EST_ABAS.fichas).forEach(r => { if (String(r[9] || "ativa").trim().toLowerCase() === "ativa") ficha[String(r[0]).trim()] = String(r[1] || "").trim(); });
+  datLer_(ss, EST_ABAS.fichaEx).forEach(r => { const f = String(r[0]).trim(); (itens[f] = itens[f] || []).push(String(r[2] || "").trim().toUpperCase()); });
+  const nome = id => (ex[id] || {}).nome || id;
+  Object.keys(ficha).forEach(f => (itens[f] || []).forEach(id => { if (!ex[id] || ex[id].fora) out.push("! " + ficha[f] + ": \"" + nome(id) + "\" está arquivado e fica fora do treino. Troque em Pergaminhos › ficha › Editar."); }));
+  const porDia = {};
+  faseLerModelo_(ss).filter(m => m.familia === "div6" && m.academia).forEach(m => { (porDia[m.diaNum] = porDia[m.diaNum] || []).push(m); });
+  for (let d = 1; d < 6; d++) {
+    (porDia[d] || []).forEach(a => (porDia[d + 1] || []).forEach(b => {
+      const rep = (itens[a.fichaId] || []).filter(id => (itens[b.fichaId] || []).indexOf(id) >= 0);
+      if (rep.length) out.push("! " + FASE_DIAS[d] + " e " + FASE_DIAS[d + 1] + " (semana de 6 dias) repetem: " + rep.map(nome).join(", ") + ".");
+    }));
+  }
+  Object.keys(prescricoesFase_(ss)).forEach(k => {
+    const [f, id, tipo] = k.split("|");
+    if (ficha[f] && (itens[f] || []).indexOf(id) < 0) out.push("! Prescrições por Fase: " + nome(id) + " (" + tipo + ") não está na ficha " + ficha[f] + ".");
+  });
+  return out.length ? out : ["✓ nenhum exercício arquivado nas fichas, nenhuma repetição em dias seguidos e prescrições de fase em ordem"];
 }
 
 /**

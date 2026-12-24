@@ -49,6 +49,9 @@
       <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M12 10.5v3.5l2.3 2.3M9.5 3h5M12 3v3.5"/></symbol>
       <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 6-7"/></symbol>
       <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V7a2 2 0 012-2h8"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 16v5M16.5 18.5h5"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
       <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M4 13v6a1 1 0 001 1h14a1 1 0 001-1v-6"/></symbol>
       <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.33 4.32c.43-1.76 2.92-1.76 3.35 0a1.72 1.72 0 002.57 1.07c1.54-.94 3.31.83 2.37 2.37a1.72 1.72 0 001.07 2.57c1.75.43 1.75 2.92 0 3.35a1.72 1.72 0 00-1.07 2.57c.94 1.54-.83 3.31-2.37 2.37a1.72 1.72 0 00-2.57 1.07c-.43 1.75-2.92 1.75-3.35 0a1.72 1.72 0 00-2.57-1.07c-1.54.94-3.31-.83-2.37-2.37a1.72 1.72 0 00-1.07-2.57c-1.76-.43-1.76-2.92 0-3.35a1.72 1.72 0 001.07-2.57c-.94-1.54.83-3.31 2.37-2.37 1 .61 2.3.07 2.57-1.07z"/><circle cx="12" cy="12" r="3"/></symbol>
       <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
@@ -167,6 +170,8 @@
       </div>
     </div>
     <button type="button" class="btn-ic app-ajustes-btn" onclick="abrirAjustes()" title="Perfil e ajustes" aria-label="Perfil e ajustes"><svg class="ic"><use href="#i-settings"></use></svg></button>
+    <!-- v8.5: menu (instalar, novidades e sobre) -->
+    <button type="button" class="btn-ic app-menu-btn" onclick="abrirMenuApp()" title="Menu" aria-label="Menu"><svg class="ic"><use href="#i-more"></use></svg></button>
   </header>
 
   <!-- =========================================================================
@@ -1003,7 +1008,15 @@
       <div class="modal-desc" id="troca-sub"></div>
       <input type="search" id="troca-busca" class="input-carga" placeholder="Buscar exercício ou músculo..." oninput="renderizarListaTroca()" autocomplete="off">
       <label class="troca-casa" style="display:flex; align-items:center; gap:8px; margin:6px 2px; font-size:0.88em; min-height:40px;"><input type="checkbox" id="troca-so-casa" onchange="renderizarListaTroca()"> <svg class="ic ic-s"><use href="#i-home"></use></svg> Dá para fazer sem academia</label>
-      <label id="troca-sempre-box" class="troca-sempre" hidden><input type="checkbox" id="troca-sempre"> <span>Trocar também na ficha <b id="troca-sempre-nome"></b> (vale para os próximos treinos)</span></label>
+      <!-- v8.5: a troca vale só hoje ou sempre (muda a ficha) -->
+      <div id="troca-sempre-box" class="troca-vale" hidden>
+        <div class="troca-vale-rot">Esta troca vale</div>
+        <div class="pa-modo" role="group" aria-label="Esta troca vale">
+          <button type="button" id="troca-vale-hoje" class="pa-modo-btn ativo" aria-pressed="true" onclick="definirTrocaSempre(false)">Só hoje</button>
+          <button type="button" id="troca-vale-sempre" class="pa-modo-btn" aria-pressed="false" onclick="definirTrocaSempre(true)">Sempre (muda a ficha)</button>
+        </div>
+        <small id="troca-vale-dica" aria-live="polite"></small>
+      </div>
       <div id="troca-lista" class="troca-lista"></div>
       <div class="troca-livre">
         <label class="clinical-label">Não está na lista? Digite o nome (entra como "pendente de revisão"):</label>
@@ -1107,6 +1120,51 @@
         <button type="button" class="modal-x" onclick="fecharModal('modal-ajustes')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
       </div>
       <div id="aj-corpo"></div>
+    </div>
+  </div>
+
+  <!-- v8.5: menu ⋯ — mesmo padrão do Pit Stop e do Beri; "Sobre" é sempre o último -->
+  <div id="modal-menu-app" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="menu-app-titulo">
+    <div class="modal-card aj-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="menu-app-titulo">Menu</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-menu-app')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="aj-card-lista">
+        <button type="button" class="aj-row" onclick="abrirLinkApp('https://w4llolv.github.io/dragao-guerreiro/')">
+          <span class="aj-ic" aria-hidden="true"><svg class="ic"><use href="#i-phone"></use></svg></span>
+          <span class="aj-txt"><b>Instalar no celular</b><small>Abre a página: ⋮ › Instalar app</small></span>
+          <span class="aj-chev"><svg class="ic ic-s"><use href="#i-external"></use></svg></span>
+        </button>
+        <button type="button" class="aj-row" onclick="abrirLinkApp('https://github.com/w4llolv/dragao-guerreiro/blob/main/CHANGELOG.md')">
+          <span class="aj-ic" aria-hidden="true"><svg class="ic"><use href="#i-sparkles"></use></svg></span>
+          <span class="aj-txt"><b>Novidades</b><small>O que mudou em cada versão</small></span>
+          <span class="aj-chev"><svg class="ic ic-s"><use href="#i-external"></use></svg></span>
+        </button>
+        <button type="button" class="aj-row" onclick="abrirSobre()">
+          <span class="aj-ic" aria-hidden="true"><svg class="ic"><use href="#i-info"></use></svg></span>
+          <span class="aj-txt"><b>Sobre</b><small>Dragão Guerreiro v<?= getVersaoApp() ?></small></span>
+          <span class="aj-chev"><svg class="ic ic-s"><use href="#i-right"></use></svg></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v8.5: sobre o app -->
+  <div id="modal-sobre" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sobre-titulo">
+    <div class="modal-card aj-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Sobre</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-sobre')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="sobre-app">
+        <img class="sobre-logo" src="https://w4llolv.github.io/dragao-guerreiro/icons/icon-192.png" alt="" width="112" height="112" loading="lazy" onerror="this.outerHTML='<span class=&quot;sobre-logo sobre-logo-emoji&quot; aria-hidden=&quot;true&quot;>🐼</span>'">
+        <h3 id="sobre-titulo">Dragão Guerreiro</h3>
+        <div class="sobre-versao">versão <?= getVersaoApp() ?></div>
+        <p>Seu app pessoal de treinos: planeje a semana, registre academia, corrida e Kung Fu, acompanhe a evolução, as conquistas e as lesões.</p>
+        <p class="sobre-autor">Criado por <b>Wallace Oliveira</b>, com o Claude (Anthropic).</p>
+        <p class="sobre-priv">Seus dados ficam na sua planilha do Google Drive. O app roda no Google Apps Script com a sua conta Google.</p>
+      </div>
     </div>
   </div>
 

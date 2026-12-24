@@ -96,6 +96,12 @@
         .button:active {
             transform: scale(0.98);
         }
+
+        .versao {
+            margin-top: 18px;
+            font-size: 12px;
+            color: #8b949e;
+        }
     </style>
 </head>
 
@@ -120,10 +126,18 @@
             Abrir aplicativo
         </a>
 
+        <div class="versao" id="versao">versão 8.5</div>
+
     </main>
 
 
     <script>
+        // Mostra sempre a versão mais nova (versao.json, sem cache).
+        fetch('./versao.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) { if (j && j.versao) document.getElementById('versao').textContent = 'versão ' + j.versao; })
+            .catch(function () {});
+
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
                 navigator.serviceWorker.register('./service-worker.js', { scope: './' })

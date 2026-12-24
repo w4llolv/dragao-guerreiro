@@ -1287,7 +1287,7 @@
         ${concluido
           ? `<div class="hoje-feito-linha"><span class="hoje-feito">${ic('check', 'ic-s')} Treino concluído · ver resumo</span>
               <button class="btn-del-chip btn-desfazer-registro" title="Desfazer o registro deste treino" onclick="event.stopPropagation(); desfazerRegistroTreino(${jsTexto(dataIso)}, ${jsTexto(item.nome)})">${ic('undo')}</button></div>`
-          : `<button type="button" class="btn-action btn-primario hoje-iniciar">Iniciar treino ${ic('right', 'ic-s')}</button>`}
+          : `<button type="button" class="btn-action btn-primario hoje-iniciar">${rotuloIniciar(item.nome, dataIso, 'Iniciar treino')} ${ic('right', 'ic-s')}</button>`}
       </div>`;
     return el;
   }
@@ -1385,7 +1385,7 @@
           ${!concluido && porqueTreino(item.nome, diaHoje.dataIso) ? `<div class="today-porque">☯️ ${escaparHtmlRel(porqueTreino(item.nome, diaHoje.dataIso))}</div>` : ''}
         </div>
         <span style="display:flex; align-items:center; gap:6px; flex-shrink:0; white-space:nowrap; font-size:0.78em; font-weight:bold; color:${concluido ? 'var(--success)' : 'var(--primary)'};">
-          ${concluido ? `<span class="today-feito" title="Concluído" aria-label="Concluído">${ic('check', 'ic-s')}</span>` : `Iniciar ${ic('right', 'ic-s')}`}
+          ${concluido ? `<span class="today-feito" title="Concluído" aria-label="Concluído">${ic('check', 'ic-s')}</span>` : `${rotuloIniciar(item.nome, diaHoje.dataIso, 'Iniciar')} ${ic('right', 'ic-s')}`}
           ${concluido ? `<button class="btn-del-chip btn-desfazer-registro" title="Desfazer o registro deste treino" onclick="event.stopPropagation(); desfazerRegistroTreino(${jsTexto(diaHoje.dataIso)}, ${jsTexto(item.nome)})">${ic('undo')}</button>` : ''}
         </span>
       `;
@@ -3563,7 +3563,7 @@
   // Faixas como "8 a 12" usam o limite inferior; circuitos "20+20+20"
   // usam a soma das partes. Evita o parse incorreto de 8-12 como 812.
   function extrairValorPadraoSerie(metaTexto, fallback = 10) {
-    const texto = String(metaTexto || '').trim();
+    const texto = String(metaTexto || '').replace(/\+\s*\d+\s*s(eg)?\b.*$/i, '').trim();   // v8.5: "15 a 20 + 20s de isometria" → 15
     const partesSoma = texto.match(/\d+(?:[.,]\d+)?/g) || [];
     if (!partesSoma.length) return fallback;
     if (texto.includes('+')) {
@@ -3592,6 +3592,87 @@
   /** v6.2: prescrição de teste de limite ("1x máx (teste)", "Teste de limite"). */
   function ehPrescricaoTeste(seriesReps) {
     return /teste|limite|m[aá]x/i.test(String(seriesReps || ''));
+  }
+
+  /**
+   * v8.5: o exercício aceita "Teste de limite"? Só peso corporal e tempo, em qualquer ficha; com carga, não.
+   * @param {Object} ex Exercício.
+   * @returns {boolean}
+   */
+  function permiteTeste(ex) {
+    return (ex.modoInput === 'peso_corporal' || ex.modoInput === 'isometria') && !/halter|aquabag|anilha/.test(normBusca(ex.exercicio));
+  }
+
+  /**
+   * v8.5: regra de registro dos exercícios unilaterais, mostrada acima das séries.
+   * @param {Object} ex Exercício.
+   * @returns {string}
+   */
+  function dicaUnilateral(ex) {
+    const base = '<b>1 série = os dois lados.</b> ';
+    if (ex.modoInput === 'isometria') return base + 'Tempo de um lado; marque ✓ depois do outro.';
+    if (ex.modoInput === 'carga_reps') return base + 'Reps por lado. Carga = peso total em cada repetição (2 halteres de 10 kg = 20).' + (ex.cargaOpcional ? ' Sem peso? Deixe o kg vazio.' : '');
+    return base + 'Reps por lado.';
+  }
+
+  /**
+   * v8.5: bloco do exercício unilateral — a regra e, recolhido, o registro de lados diferentes.
+   * @param {number} idx Índice do exercício.
+   * @param {Object} ex Exercício (_ladoFraco: 'E' | 'D' | ''; _ladoOutro: o que o outro lado fez).
+   * @returns {string} HTML ('' se não for unilateral).
+   */
+  function htmlUnilateral(idx, ex) {
+    if (!ex.ehUnilateral) return '';
+    const aberto = !!(ex._ladoFraco || ex._ladoOutro);
+    const bt = (v, r) => `<button type="button" class="uni-lado ${ex._ladoFraco === v ? 'on' : ''}" data-lado="${v}" aria-pressed="${ex._ladoFraco === v}" onclick="marcarLadoFraco(${idx}, '${v}')">${r}</button>`;
+    return `
+      <div class="uni-box" id="uni-box-${idx}">
+        <div class="uni-dica">${dicaUnilateral(ex)}
+          <button type="button" class="uni-abrir" aria-expanded="${aberto}" aria-controls="uni-lados-${idx}" onclick="alternarLados(${idx})">Lados diferentes?</button></div>
+        <div class="uni-lados" id="uni-lados-${idx}" ${aberto ? '' : 'hidden'}>
+          <div class="uni-linha"><span>Lado mais fraco</span>${bt('E', 'Esquerdo')}${bt('D', 'Direito')}</div>
+          <div class="uni-linha"><span>O outro lado fez</span><input type="text" autocomplete="off" inputmode="${ex.modoInput === 'isometria' ? 'text' : 'numeric'}" maxlength="8" class="input-serie-num uni-outro" value="${escaparHtmlRel(ex._ladoOutro || '')}" aria-label="Quanto o outro lado fez" oninput="digitarLadoOutro(${idx}, this.value)"><span>${ex.modoInput === 'isometria' ? 'seg' : 'reps'}</span></div>
+          <small>Nas séries, registre o lado mais fraco. Isto fica anotado na observação.</small>
+        </div>
+      </div>`;
+  }
+
+  /** v8.5: abre ou recolhe o registro de lados diferentes. */
+  function alternarLados(idx) {
+    const el = document.getElementById(`uni-lados-${idx}`), box = document.getElementById(`uni-box-${idx}`);
+    if (!el) return;
+    el.hidden = !el.hidden;
+    if (box) box.querySelector('.uni-abrir').setAttribute('aria-expanded', String(!el.hidden));
+  }
+
+  /** v8.5: marca (ou desmarca) o lado mais fraco. */
+  function marcarLadoFraco(idx, lado) {
+    const ex = detalhesTreinoAtual && detalhesTreinoAtual.exercicios[idx];
+    if (!ex) return;
+    ex._ladoFraco = ex._ladoFraco === lado ? '' : lado;
+    document.querySelectorAll(`#uni-lados-${idx} .uni-lado`).forEach(b => {
+      const on = b.getAttribute('data-lado') === ex._ladoFraco;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+    agendarRascunho();
+  }
+
+  /** v8.5: guarda o que o outro lado fez. */
+  function digitarLadoOutro(idx, valor) {
+    const ex = detalhesTreinoAtual && detalhesTreinoAtual.exercicios[idx];
+    if (ex) ex._ladoOutro = String(valor || '').trim();
+    agendarRascunho();
+  }
+
+  /**
+   * v8.5: anotação dos lados para a observação ("lado mais fraco: esquerdo · outro lado: 12 reps").
+   * @param {Object} ex Exercício.
+   * @returns {string} '' se nada foi informado.
+   */
+  function notaLados(ex) {
+    if (!ex.ehUnilateral) return '';
+    return [ex._ladoFraco ? 'lado mais fraco: ' + (ex._ladoFraco === 'E' ? 'esquerdo' : 'direito') : '',
+      ex._ladoOutro ? `outro lado: ${ex._ladoOutro} ${ex.modoInput === 'isometria' ? 'seg' : 'reps'}` : ''].filter(Boolean).join(' · ');
   }
 
   /**
@@ -3651,7 +3732,8 @@
   function renderizarModalExecucao(detalhes) {
     document.getElementById('m-titulo').innerText = limparPrefixo(detalhes.nome);
     const fichaBib = bibliotecaGlobal.find(b => b.nome === detalhes.nome || b.nomeExibicao === limparPrefixo(detalhes.nome)) || {};
-    document.getElementById('m-desc').innerText = (detalhes.descricao || "") + (fichaBib.faseNota ? (detalhes.descricao ? "\n" : "") + fichaBib.faseNota : "");   // v7.1
+    document.getElementById('m-desc').innerText = (detalhes.descricao || "") + (fichaBib.faseNota ? (detalhes.descricao ? "\n" : "") + fichaBib.faseNota : "")   // v7.1
+      + (fichaBib.avisoFicha ? "\n" + fichaBib.avisoFicha : "");   // v8.5: exercício arquivado que saiu do treino
     const secEx = document.getElementById('m-sec-exercicios');
     if (secEx) secEx.textContent = `Exercícios · ${(detalhes.exercicios || []).length}`;
 
@@ -3664,7 +3746,10 @@
     const temSessao = exs.some(e => e.modoInput === 'sessao');
     exs.forEach(e => {
       e._opcional = temSessao && MODOS_SERIE.includes(e.modoInput);
-      if (e._opcional && e._teste === undefined) e._teste = ehPrescricaoTeste(e.seriesReps);
+      // v8.5: teste de limite em qualquer ficha (antes, só no pós-aula)
+      e._permiteTeste = MODOS_SERIE.includes(e.modoInput) && permiteTeste(e);
+      if (!e._permiteTeste) e._teste = false;
+      else if (e._teste === undefined) e._teste = ehPrescricaoTeste(e.seriesReps);
     });
     const temSeriesAcademia = exs.some(e => MODOS_SERIE.includes(e.modoInput) && !e._opcional);
     // v7.9: fichas "cardápio" (Fisioterapia): a ficha lista todas as opções e você marca só o que fez.
@@ -3720,11 +3805,12 @@
       if (MODOS_SERIE.includes(ex.modoInput)) {
         const rowsHtml = gerarLinhasSeriesExercicio(idx, ex);
         htmlInputBody = `
-          ${ex._opcional ? `
+          ${ex._permiteTeste ? `
           <div class="pa-modo" role="group" aria-label="Tipo de registro">
             <button type="button" class="pa-modo-btn ${ex._teste ? '' : 'ativo'}" onclick="alternarModoTeste(${idx}, false)">Séries</button>
             <button type="button" class="pa-modo-btn ${ex._teste ? 'ativo' : ''}" onclick="alternarModoTeste(${idx}, true)">${ic('trophy', 'ic-s')} Teste de limite</button>
           </div>` : ''}
+          ${htmlUnilateral(idx, ex)}
           <div class="series-container" id="series-list-${idx}">
             ${rowsHtml}
           </div>
@@ -3921,7 +4007,7 @@
   }
 
   /**
-   * Alterna um exercício do pós-aula entre séries e teste de limite.
+   * Alterna um exercício (peso corporal ou tempo) entre séries e teste de limite.
    * @param {number} idx Índice do exercício.
    * @param {boolean} teste true = teste de limite.
    */
@@ -4134,10 +4220,10 @@
           if (ex.modoInput === "carga_reps") {
             const kg = parseFloat(r.querySelector('.serie-val-1')?.value || "0") || 0;
             const reps = parseFloat(r.querySelector('.serie-val-2')?.value || "0") || 0;
-            if (kg > 0 && reps > 0) volumeTotalKg += (kg * reps);
+            if (kg > 0 && reps > 0) volumeTotalKg += (kg * reps * (Number(ex.fatorVolume) || 1));   // v8.5: igual ao resumo (halteres e unilaterais contam os dois lados)
           }
         });
-        pill.innerText = `${feitasEx}/${rows.length}`;
+        pill.innerText = ex._teste ? (feitasEx ? 'Teste ✓' : 'Teste') : `${feitasEx}/${rows.length}`;   // v8.5
         card.classList.toggle('ex-complete', feitasEx === rows.length && rows.length > 0);
       } else if (ex.modoInput === "unico" || ex.modoInput === "dist_tempo") {
         totalSeries++;
@@ -4398,6 +4484,7 @@
 
   /** Fecha a tela de execução mantendo o rascunho. */
   function fecharModalExecucao() {
+    salvarRascunhoAgora();                       // v8.5: não perde o que foi marcado no último instante
     const tinhaRascunho = Boolean(lerRascunho());
     pararTimer();
     fecharModal('modal-execucao');   // o rascunho é mantido: dá para continuar depois
@@ -4418,6 +4505,7 @@
   let planoAlterado = false;                // true quando houve troca / adição / reordenação
   let catalogoTroca = null;
   let trocaCtx = null;                      // { modo: 'trocar' | 'adicionar', idx }
+  let trocaSempre = false;                  // v8.5: a troca vale "Só hoje" (false) ou "Sempre" (true)
 
   /**
    * Cópia profunda de um objeto simples (JSON).
@@ -4483,9 +4571,41 @@
     } catch (e) { return null; }
   }
 
+  /**
+   * v8.5: existe rascunho válido deste treino neste dia? (o botão do Palácio vira "Continuar")
+   * @param {string} nome Ficha.
+   * @param {string} dataIso Dia.
+   * @returns {boolean}
+   */
+  function temRascunho(nome, dataIso) {
+    try {
+      const r = JSON.parse(localStorage.getItem(DRAFT_PREFIX + dataIso + '|' + nome) || 'null');
+      return !!(r && r.salvoEm && (Date.now() - r.salvoEm) <= DRAFT_VALIDADE_MS);
+    } catch (e) { return false; }
+  }
+
+  /** v8.5: acerta "Iniciar" ou "Continuar" nos botões de hoje, sem redesenhar o Palácio. */
+  function atualizarBotoesContinuar() {
+    document.querySelectorAll('[data-ini-nome]').forEach(el => {
+      el.textContent = temRascunho(el.getAttribute('data-ini-nome'), el.getAttribute('data-ini-dia')) ? 'Continuar' : el.getAttribute('data-ini-texto');
+    });
+  }
+
+  /**
+   * v8.5: texto do botão de um treino de hoje.
+   * @param {string} nome Ficha.
+   * @param {string} dataIso Dia.
+   * @param {string} texto Texto quando não há rascunho.
+   * @returns {string} HTML.
+   */
+  function rotuloIniciar(nome, dataIso, texto) {
+    return `<span data-ini-nome="${escaparHtmlRel(nome)}" data-ini-dia="${escaparHtmlRel(dataIso)}" data-ini-texto="${texto}">${temRascunho(nome, dataIso) ? 'Continuar' : texto}</span>`;
+  }
+
   /** Apaga o rascunho do treino aberto. */
   function limparRascunho() {
     try { localStorage.removeItem(chaveRascunho()); } catch (e) { /* ignora */ }
+    atualizarBotoesContinuar();
     const b = document.getElementById('btn-descartar-rascunho');
     if (b) b.style.display = 'none';
   }
@@ -4508,7 +4628,7 @@
   function coletarRascunho() {
     if (!detalhesTreinoAtual) return null;
     const exs = detalhesTreinoAtual.exercicios || [];
-    const r = { salvoEm: Date.now(), inicio: inicioExecucaoMs, series: {}, unico: {}, sessao: {}, kf: {}, clin: {}, algo: false, plano: planoAlterado ? clonarObj(exs) : null };
+    const r = { salvoEm: Date.now(), inicio: inicioExecucaoMs, series: {}, unico: {}, sessao: {}, lados: {}, kf: {}, clin: {}, algo: false, plano: planoAlterado ? clonarObj(exs) : null };
     if (planoAlterado) r.algo = true;
     exs.forEach((ex, idx) => {
       const nome = ex.exercicio;
@@ -4521,6 +4641,7 @@
         }));
         r.series[nome] = linhas;
         if (linhas.some(l => l.done)) r.algo = true;
+        if (ex._ladoFraco || ex._ladoOutro) { r.lados[nome] = { f: ex._ladoFraco || '', o: ex._ladoOutro || '' }; r.algo = true; }   // v8.5
       }
       const u = document.getElementById(`input-unico-${idx}`);
       if (u) { r.unico[nome] = { v: u.value, obs: (document.getElementById(`input-obs-unico-${idx}`) || {}).value || '', t: (document.getElementById(`input-tempo-${idx}`) || {}).value || '' }; if (u.value) r.algo = true; }
@@ -4545,8 +4666,9 @@
       if (!m || m.style.display === 'none' || !detalhesTreinoAtual) return;
       const r = coletarRascunho();
       if (!r) return;
-      if (!r.algo) { localStorage.removeItem(chaveRascunho()); return; }
+      if (!r.algo) { localStorage.removeItem(chaveRascunho()); atualizarBotoesContinuar(); return; }
       localStorage.setItem(chaveRascunho(), JSON.stringify(r));
+      atualizarBotoesContinuar();
       const b = document.getElementById('btn-descartar-rascunho');
       if (b) b.style.display = 'inline-flex';
     } catch (e) { /* localStorage cheio ou bloqueado: o treino continua normal */ }
@@ -4580,6 +4702,12 @@
         if (c && d.v2 !== undefined) c.value = d.v2;
         if (d.done) { row.classList.add('serie-done'); marcadas++; }
       });
+    });
+    Object.keys(r.lados || {}).forEach(nome => {   // v8.5: lado mais fraco
+      const idx = idxDe(nome), box = idx >= 0 ? document.getElementById(`uni-box-${idx}`) : null;
+      if (!box) return;
+      exs[idx]._ladoFraco = r.lados[nome].f; exs[idx]._ladoOutro = r.lados[nome].o;
+      box.outerHTML = htmlUnilateral(idx, exs[idx]);
     });
     Object.keys(r.unico || {}).forEach(nome => {
       const idx = idxDe(nome); if (idx < 0) return;
@@ -4644,6 +4772,7 @@
         planoAlterado = false;
         const base = detalhesCache[treinoAtualExecucao] || detalhesTreinoAtual;
         detalhesTreinoAtual = clonarObj(base);
+        (detalhesTreinoAtual.exercicios || []).forEach(e => { delete e._ladoFraco; delete e._ladoOutro; });   // v8.5
         renderizarModalExecucao(detalhesTreinoAtual);
         mostrarToast("Rascunho descartado.", "success");
       },
@@ -4726,6 +4855,22 @@
     abrirSeletorTroca();
   }
 
+  /**
+   * v8.5: escolhe se a troca vale só hoje ou sempre (muda a ficha).
+   * @param {boolean} sempre true = muda a ficha.
+   */
+  function definirTrocaSempre(sempre) {
+    trocaSempre = !!sempre;
+    [['troca-vale-hoje', !trocaSempre], ['troca-vale-sempre', trocaSempre]].forEach(([id, on]) => {
+      const b = document.getElementById(id);
+      if (b) { b.classList.toggle('ativo', on); b.setAttribute('aria-pressed', String(on)); }
+    });
+    const dica = document.getElementById('troca-vale-dica');
+    if (dica) dica.textContent = trocaSempre
+      ? `O novo exercício entra na ficha ${limparPrefixo((detalhesTreinoAtual || {}).nome || '')} e vale nos próximos treinos. O histórico não muda.`
+      : 'A ficha continua como está.';
+  }
+
   /** Abre a janela de troca/adição de exercício no contexto atual (trocaCtx). */
   function abrirSeletorTroca() {
     const orig = trocaCtx.modo === 'trocar' ? detalhesTreinoAtual.exercicios[trocaCtx.idx]
@@ -4739,9 +4884,7 @@
     const podeSempre = trocaCtx.modo === 'trocar' && orig && !orig._extra;
     if (sempre) {
       sempre.hidden = !podeSempre;
-      document.getElementById('troca-sempre').checked = false;
-      // v8.1.1: no editor de ficha não há treino aberto (detalhesTreinoAtual vazio)
-      document.getElementById('troca-sempre-nome').textContent = podeSempre ? limparPrefixo(detalhesTreinoAtual.nome || '') : '';
+      definirTrocaSempre(false);                 // v8.5: o padrão é sempre "Só hoje"
     }
     document.getElementById('troca-busca').value = '';
     document.getElementById('troca-nome-livre').value = '';
@@ -4831,9 +4974,9 @@
     const orig = ctx.modo === 'trocar' ? exs[ctx.idx] : null;
     let sr = seriesRepsCatalogo || (orig && orig.seriesReps) || '3x10';
     if (orig && seriesRepsCatalogo && /seg/i.test(orig.seriesReps || '') === /seg/i.test(seriesRepsCatalogo)) sr = orig.seriesReps;   // mantém a prescrição do original
-    // v8.1: "Trocar também na ficha" — grava na ficha depois que a troca de hoje der certo
-    const sempreEl = document.getElementById('troca-sempre');
-    const gravarNaFicha = !!(orig && sempreEl && sempreEl.checked && !document.getElementById('troca-sempre-box').hidden);
+    const doCatalogo = !!(orig && sr !== orig.seriesReps);   // v8.5: na semana leve, a prescrição do catálogo também é reduzida
+    // v8.5: "Sempre (muda a ficha)" — grava na ficha depois que a troca de hoje der certo
+    const gravarNaFicha = !!(orig && trocaSempre && !document.getElementById('troca-sempre-box').hidden);
     const nomeFicha = detalhesTreinoAtual.nome;
     // v8.2: exercício que a ficha tem nesta posição (se a troca já foi gravada na ficha, é o próprio exercício de hoje)
     const exFicha = orig ? (orig._fichaAtual ? orig.exercicio : (orig._substitui || orig.exercicio)) : '';
@@ -4864,7 +5007,7 @@
         esconderLoading();
         mostrarToast("Erro ao buscar o exercício: " + (err && err.message ? err.message : err), "error");
       })
-      .getExercicioParaTroca(detalhesTreinoAtual.nome, nome, sr);
+      .getExercicioParaTroca(detalhesTreinoAtual.nome, nome, sr, doCatalogo);
   }
 
   /**
@@ -4897,7 +5040,9 @@
     if (fichaEd.ficha.itens.some((it, j) => j !== i && normBusca(it.nome) === normBusca(existe.exercicio))) { mostrarToast('Esse exercício já está na ficha.', 'warning'); return; }
     const it = fichaEd.ficha.itens[i];
     const tempoAntes = /seg/i.test(it.presc || ''), tempoDepois = /seg/i.test(existe.seriesReps || '');
-    fichaEd.ficha.itens[i] = { id: '', nome: existe.exercicio, presc: tempoAntes === tempoDepois ? it.presc : (existe.seriesReps || it.presc) };
+    const mesmoTipo = tempoAntes === tempoDepois;
+    // v8.5: "de" leva as prescrições por fase do exercício antigo (só quando os dois são por repetição ou os dois por tempo)
+    fichaEd.ficha.itens[i] = { id: '', de: mesmoTipo ? (it.de || it.id || '') : '', nome: existe.exercicio, presc: mesmoTipo ? it.presc : (existe.seriesReps || it.presc) };
     fecharModal('modal-troca-exercicio');
     renderizarEditorFicha();
   }
@@ -4910,12 +5055,16 @@
   // Cada modal aberto (e o gráfico) empilha uma entrada no histórico; o Voltar fecha o de cima em vez de sair do app.
   const pilhaNav = [];
   let ignorarPopstate = 0;
+  // v8.5: telas abertas enquanto um history.back() ainda está em andamento esperam aqui. Antes, fechar uma janela e
+  // abrir outra na mesma hora (concluir o treino → resumo) desalinhava o histórico, e fechar o resumo saía do app.
+  const filaNav = [];
 
   /**
    * Registra uma tela aberta no histórico do navegador (o Voltar do celular fecha a tela).
    * @param {string} token Identificador da tela.
    */
   function navEmpurrar(token) {
+    if (ignorarPopstate > 0) { pilhaNav.push(token); filaNav.push(token); return; }
     try { history.pushState({ dg: token }, ''); pilhaNav.push(token); } catch (e) { /* sem suporte: o Voltar segue o comportamento padrão */ }
   }
 
@@ -4927,6 +5076,8 @@
     const i = pilhaNav.lastIndexOf(token);
     if (i < 0) return;
     pilhaNav.splice(i, 1);
+    const f = filaNav.lastIndexOf(token);
+    if (f >= 0) { filaNav.splice(f, 1); return; }   // ainda não tinha entrado no histórico
     ignorarPopstate++;
     try { history.back(); } catch (e) { ignorarPopstate--; }
   }
@@ -4944,7 +5095,11 @@
   }
 
   window.addEventListener('popstate', function () {
-    if (ignorarPopstate > 0) { ignorarPopstate--; return; }
+    if (ignorarPopstate > 0) {
+      ignorarPopstate--;
+      if (!ignorarPopstate) filaNav.splice(0).forEach(t => { try { history.pushState({ dg: t }, ''); } catch (e) { /* ignora */ } });
+      return;
+    }
     if (!pilhaNav.length) return;
     fecharPorVoltar(pilhaNav.pop());   // o token já saiu da pilha: o observador abaixo não volta a mexer no histórico
   });
@@ -5211,6 +5366,14 @@
           }
         });
 
+        // v8.5: elevação pélvica sem peso — grava as repetições em vez de descartar
+        if (maiorValor <= 0 && ex.cargaOpcional) {
+          const reps = rows.map(r => ({ n: r.getAttribute('data-serie') || '?', v: parseFloat(r.querySelector('.serie-val-2')?.value || "0") || 0 }));
+          const melhor = Math.max.apply(null, reps.map(x => x.v));
+          if (melhor > 0) itensParaSalvar.push({ exercicio: ex.exercicio, valor: melhor, unidade: 'reps', observacao: `[${reps.map(x => `S${x.n}: ${x.v} reps`).join(' | ')}]`,
+            substitui: ex._substitui || "", teste: false, nota: notaLados(ex) });
+          return;
+        }
         if (maiorValor <= 0) return; // não grava série vazia (valor 0)
 
         if (maiorValor > (Number(ex.recordePessoal) || 0) && maiorValor > 0) {
@@ -5223,7 +5386,8 @@
           unidade: ex.unidadePadrao,
           observacao: `[${assinaturas.join(' | ')}]`,
           substitui: ex._substitui || "",
-          teste: !!(ex._opcional && ex._teste)
+          teste: !!ex._teste,
+          nota: notaLados(ex)
         });
       } else if (ex.modoInput === "unico" || ex.modoInput === "dist_tempo") {
         const valUnico = parseFloat(String(document.getElementById(`input-unico-${idx}`)?.value || "0").replace(',', '.')) || 0;
@@ -5904,11 +6068,13 @@
             : `<div class="res-total">${escaparHtmlRel(n.total || n.melhor)}${n.total ? ' <small>no total</small>' : ''}</div>
                <div class="res-sub">${n.series} séries ${ponto} melhor série <b>${escaparHtmlRel(n.melhor)}</b></div>`)
           : `<div class="res-total">${escaparHtmlRel(String(i.valor))} ${escaparHtmlRel(i.unidade || '')}</div>`;
+        const lados = String(i.nota || (obsLivre.match(/(lado mais fraco: \S+( · outro lado: [^·]+)?|outro lado: [^·]+)/) || [])[0] || '').trim();   // v8.5
         const nota = n && n.series > 1 ? n.detalhe : (!n && obsLivre && normBusca(obsLivre) !== 'meta unica' ? obsLivre : '');
         return `<div class="res-ex">
           <div class="res-ex-nome">${escaparHtmlRel(i.exercicio)}${ehPR(i) ? ' <span class="res-pr">🏆 PR</span>' : ''}</div>
           <div class="res-ex-nums">${corpo}</div>
           ${nota ? `<div class="res-ex-nota">Séries: ${escaparHtmlRel(nota).split(' · ').join(' ' + ponto + ' ')}</div>` : ''}
+          ${lados ? `<div class="res-ex-nota">${escaparHtmlRel(lados.charAt(0).toUpperCase() + lados.slice(1))}</div>` : ''}
         </div>`;
       }).join('');
     } else {
@@ -7698,6 +7864,18 @@
     }).catch(e => { esconderLoading(); mostrarToast('Erro: ' + (e.message || e), 'error'); });
   }
 
+  /** v8.5: menu ⋯ (instalar, novidades e sobre), no mesmo padrão do Pit Stop e do Beri. */
+  function abrirMenuApp() { abrirModalPersonalizado('modal-menu-app'); }
+
+  /**
+   * v8.5: abre um endereço fora do app (página de instalação, novidades).
+   * @param {string} url Endereço.
+   */
+  function abrirLinkApp(url) { window.open(url, '_blank'); }
+
+  /** v8.5: menu ⋯ › Sobre. */
+  function abrirSobre() { abrirModalPersonalizado('modal-sobre'); }   // abre por cima do menu
+
   /**
    * Abre a tela ⚙ Perfil e ajustes.
    * @param {string=} secao Página inicial ("inicio", "perfil", "rotina", "hall", "corpo", "manutencao").
@@ -8167,7 +8345,7 @@
         ${f.itens.length ? f.itens.map((it, i) => `
           <div class="aj-row aj-row-estatica ef-item">
             <span class="ef-num">${i + 1}</span>
-            <span class="aj-txt"><b>${escaparHtmlRel(it.nome)}</b>
+            <span class="aj-txt"><b>${escaparHtmlRel(it.nome)}${it.arquivado ? ' <span class="ef-arquivado">arquivado</span>' : ''}</b>
               <input type="text" class="input-carga ef-presc" data-i="${i}" value="${escaparHtmlRel(it.presc || '')}" placeholder="3x 10" aria-label="Prescrição de ${escaparHtmlRel(it.nome)}"></span>
             <span class="ef-acoes">
               <button type="button" aria-label="Trocar por outro exercício" title="Trocar" onclick="lerCamposEditorFicha(); trocaCtx = { modo: 'fichaTrocar', idx: ${i} }; abrirSeletorTroca();">${ic('swap', 'ic-s')}</button>
@@ -8256,7 +8434,7 @@
         mostrarToast(r.mensagem || 'Ficha salva.', 'success');
       })
       .withFailureHandler(function (e) { esconderLoading(); mostrarToast('Erro ao salvar: ' + (e.message || e), 'error'); })
-      .salvarFichaApp({ id: f.id, nome: f.nome, modId: f.modId, grupo: f.grupo, icone: f.icone, descricao: f.descricao, itens: f.itens.map(it => ({ id: it.id, nome: it.nome, presc: it.presc })) });
+      .salvarFichaApp({ id: f.id, nome: f.nome, modId: f.modId, grupo: f.grupo, icone: f.icone, descricao: f.descricao, itens: f.itens.map(it => ({ id: it.id, nome: it.nome, presc: it.presc, de: it.de || '' })) });
   }
 
 

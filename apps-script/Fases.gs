@@ -138,6 +138,35 @@ function prescricoesFase_(ss) {
 }
 
 /**
+ * v8.5: quando um exercício é trocado na ficha, as prescrições por fase dele passam para o novo (sem isto, o
+ * exercício novo perdia a prescrição das fases Força, Específica e Polimento). Uma linha que já exista para o
+ * novo naquela fase é mantida.
+ * @param {Spreadsheet} ss Planilha.
+ * @param {string} fichaId Ficha.
+ * @param {{id: string, nome: string}} antigo Exercício que saiu.
+ * @param {{id: string, nome: string}} novo Exercício que entrou.
+ * @returns {number} Quantas linhas mudaram.
+ */
+function faseTrocarExercicio_(ss, fichaId, antigo, novo) {
+  const aba = obterAba_(ss, FASE_PRESC_ABA);
+  if (!aba || aba.getLastRow() < 2) return 0;
+  const vals = aba.getRange(2, 1, aba.getLastRow() - 1, FASE_PRESC_CAB.length).getValues();
+  const de = String(antigo.id).trim().toUpperCase(), para = String(novo.id).trim().toUpperCase();
+  const daFicha = r => String(r[0] || "").trim() === fichaId, ex = r => String(r[1] || "").trim().toUpperCase(), tipo = r => normTexto_(r[2]).replace(/\s+/g, "");
+  const jaTem = {};
+  vals.forEach(r => { if (daFicha(r) && ex(r) === para) jaTem[tipo(r)] = true; });
+  let n = 0;
+  vals.forEach((r, i) => {
+    if (!daFicha(r) || ex(r) !== de || jaTem[tipo(r)]) return;
+    aba.getRange(i + 2, 2).setValue(para);
+    const obs = String(r[4] || "");
+    if (obs.indexOf(antigo.nome) >= 0) aba.getRange(i + 2, 5).setValue(obs.replace(antigo.nome, novo.nome));
+    n++;
+  });
+  return n;
+}
+
+/**
  * Reduz o número de séries para a semana leve ("A1 · 3x 8 a 12" com 60% → "A1 · 2x 8 a 12").
  * @param {string} presc Prescrição.
  * @param {number} volume Percentual (1 a 100).
