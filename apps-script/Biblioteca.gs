@@ -167,7 +167,8 @@ function obterMapaGuiaExercicios(ss) {
   if (!abaEx || abaEx.getLastRow() < 2) return mapa;
   const dados = abaEx.getRange(2, 1, abaEx.getLastRow() - 1, 12).getValues();
   const nomePorId = {};
-  dados.forEach(r => { const id = String(r[0] || "").trim().toUpperCase(); if (id) nomePorId[id] = String(r[1] || "").trim(); });
+  const fora = {}, circuitos = circLer_(ss);             // v8.6
+  dados.forEach(r => { const id = String(r[0] || "").trim().toUpperCase(); if (id) { nomePorId[id] = String(r[1] || "").trim(); fora[id] = excForaDeCirculacao_(r[6]); } });
   dados.forEach(r => {
     const nomeEx = String(r[1] || "").trim();
     if (!nomeEx) return;
@@ -186,10 +187,32 @@ function obterMapaGuiaExercicios(ss) {
       prescricao: String(r[9] || "").trim(),
       grupo: String(r[10] || "").trim(),
       alternativaA: altEhId ? (nomePorId[alt.toUpperCase()] || "") : alt,
-      alternativaId: altEhId ? alt.toUpperCase() : ""
+      alternativaId: altEhId ? alt.toUpperCase() : "",
+      circuito: (circuitos[String(r[0] || "").trim().toUpperCase()] || []).filter(p => nomePorId[p.id])
+        .map(p => ({ id: p.id, nome: nomePorId[p.id], reps: p.reps, fora: !!fora[p.id] }))   // v8.6: partes do circuito ([] = exercício comum)
     };
   });
   return mapa;
+}
+
+/**
+ * v8.6: modo de registro de um exercício ou circuito. Circuito = uma linha por volta, com um campo de
+ * repetições por exercício.
+ * @param {Object} info Entrada de obterMapaGuiaExercicios ({} se não estiver no catálogo).
+ * @param {string} nome Nome.
+ * @param {string} seriesReps Prescrição (as repetições de "2x 18+6+6" valem sobre as do cadastro).
+ * @param {string} categoria Modalidade da ficha.
+ * @returns {{modoInput: string, unidadePadrao: string, circuito?: Array<{id: string, nome: string, curto: string, reps: number}>}}
+ */
+function modoDoExercicio_(info, nome, seriesReps, categoria) {
+  const def = (info && info.circuito) || [];
+  if (!def.length) return classificarModoInput(nome, seriesReps, categoria);
+  const porId = {};
+  def.forEach(p => { porId[p.id] = p; });
+  const partes = circPartesDaPrescricao_(seriesReps, def).filter(p => !porId[p.id].fora);   // parte arquivada não entra
+  const usadas = partes.length ? partes : def;
+  const curtos = circNomesCurtos_(usadas.map(p => porId[p.id].nome));
+  return { modoInput: "circuito", unidadePadrao: "reps", circuito: usadas.map((p, i) => ({ id: p.id, nome: porId[p.id].nome, curto: curtos[i], reps: p.reps })) };
 }
 
 /**
@@ -251,7 +274,7 @@ function getBibliotecaTreinos() {
  */
 function itemDeFicha_(mapaGuia, exercicio, seriesReps, descricao, categoria) {
   const infoGuia = mapaGuia[exercicio.toLowerCase()] || {};
-  const configInput = classificarModoInput(exercicio, seriesReps, categoria);
+  const configInput = modoDoExercicio_(infoGuia, exercicio, seriesReps, categoria);
   return {
     exercicio: exercicio,
     seriesReps: seriesReps,
@@ -262,7 +285,8 @@ function itemDeFicha_(mapaGuia, exercicio, seriesReps, descricao, categoria) {
     modoInput: configInput.modoInput,
     unidadePadrao: configInput.unidadePadrao,
     equipamento: infoGuia.equipamento || "",
-    ehUnilateral: verificarUnilateral(exercicio, seriesReps)
+    ehUnilateral: verificarUnilateral(exercicio, seriesReps),
+    circuito: configInput.circuito || null
   };
 }
 
@@ -508,7 +532,7 @@ function getDetalhesTreino(nomeTreino, fichaOverride) {
           G.hist[chave] = formatado; G.obs[chave] = obs;
           const emMin = normTexto_(unidade) === "min", un = emMin ? "seg" : normTexto_(unidade), k = chave + "|" + un;
           const val = emMin ? Math.round(numVal * 60) : numVal;
-          const semTeste = dadosProg[i][6];                 // "" = a sessão só teve teste de limite
+          const semTeste = dadosProg[i][6];                 // "" = a sessão só teve teste de limite ou circuito
           if (semTeste !== "") G.ult[k] = emMin ? Math.round(Number(semTeste) * 60) : Number(semTeste);
           if (G.pr[k] === undefined || val > G.pr[k]) G.pr[k] = val;
         });
@@ -548,6 +572,7 @@ function getDetalhesTreino(nomeTreino, fichaOverride) {
   const mapaEquipFator = obterMapaGuiaExercicios(ss);   // v5.3: equipamento → fator de volume
   const txMapa = txMapaExercicios_(ss);                  // v6.0: tipo de carga e músculos por exercício
   const txDe = nome => txMapa[String((mapaEquipFator[String(nome || "").toLowerCase()] || {}).id || "").toUpperCase()] || null;
+  const mCirc = (ficha.exercicios || []).some(e => e.modoInput === "circuito") ? datCarregar_(ss) : null;   // v8.6
   const exerciciosEnriquecidos = (ficha.exercicios || []).map(item => {
     const sinonimos = obterSinonimosExercicio(item.exercicio).map(s => s.toLowerCase());
     // Se a ficha tem apenas 1 exercício (ex: Bike Regenerativa ou Corrida), aceita também o histórico daquele treino
@@ -581,7 +606,17 @@ function getDetalhesTreino(nomeTreino, fichaOverride) {
       }
     }
 
+    if (item.modoInput === "circuito") {        // v8.6: última vez e maior volta sem pausa
+      const hist = circHistorico_(mCirc, String((mapaEquipFator[item.exercicio.toLowerCase()] || {}).id || "").toUpperCase());
+      const ultima = hist.length ? hist[hist.length - 1].voltas : [];
+      cargaAnt = ultima.length ? Math.max.apply(null, ultima.map(v => v.total)) + " reps seguidas" : "Sem registro";
+      ultObs = ultima.map(circTextoVolta_).join(" · ");
+      ultVal = "";
+      pr = hist.reduce((mx, h) => h.voltas.reduce((a, v) => Math.max(a, v.total), mx), 0);
+    }
+
     return {
+      circuito: item.circuito || null,
       exercicio: item.exercicio,
       seriesReps: item.seriesReps,
       focoMuscular: item.focoMuscular,
@@ -652,8 +687,8 @@ function getCatalogoTroca() {
     if (!nome || EXCLUI_TROCA_.test(nome)) return;
     const gInfo = guia[nome.toLowerCase()] || {};
     if (!String(seriesReps || "").trim() && gInfo.prescricao) seriesReps = gInfo.prescricao;
-    const cfg = classificarModoInput(nome, seriesReps, categoria);
-    if (["carga_reps", "nivel_reps", "peso_corporal", "isometria"].indexOf(cfg.modoInput) < 0) return;
+    const cfg = modoDoExercicio_(gInfo, nome, seriesReps, categoria);
+    if (["carga_reps", "nivel_reps", "peso_corporal", "isometria", "circuito"].indexOf(cfg.modoInput) < 0) return;
     const k = nome.toLowerCase();
     if (!mapa[k]) {
       const g = guia[k] || {};   // grupo, equipamento e alternativa vêm da aba Exercícios
@@ -661,6 +696,7 @@ function getCatalogoTroca() {
         exercicio: nome, focoMuscular: g.focoMuscular || "", modoInput: cfg.modoInput, unidadePadrao: cfg.unidadePadrao,
         grupo: g.grupo || "", equipamento: g.equipamento || "", alternativaA: g.alternativaA || "",
         casa: !!(g.equipamento && SEM_EQUIP_.test(g.equipamento) && !COM_EQUIP_.test(g.equipamento.replace(/\(.*?\)/g, ""))),
+        partes: circNomesCurtos_((g.circuito || []).map(p => p.nome)),        // v8.6
         seriesReps: String(seriesReps || "").trim() || (cfg.modoInput === "isometria" ? "3x30seg" : "3x10"), usadoEm: []
       };
     }
@@ -693,13 +729,13 @@ function getExercicioParaTroca(nomeTreino, nomeExercicio, seriesRepsSugerido, do
     const ficha = fase && fase.leve ? datLer_(ss, EST_ABAS.fichas).filter(r => normChaveExata_(limparPrefixoTreino(r[1])) === k)[0] : null;
     if (ficha && String(ficha[7] || "").trim().toUpperCase() === "SIM") sr = faseReduzirSeries_(sr, fase.volume);
   }
-  const cfg = classificarModoInput(nome, sr, "");
-  const modo = ["carga_reps", "nivel_reps", "peso_corporal", "isometria"].indexOf(cfg.modoInput) >= 0 ? cfg : { modoInput: "carga_reps", unidadePadrao: "kg" };
+  const cfg = modoDoExercicio_(guia, nome, sr, "");
+  const modo = ["carga_reps", "nivel_reps", "peso_corporal", "isometria", "circuito"].indexOf(cfg.modoInput) >= 0 ? cfg : { modoInput: "carga_reps", unidadePadrao: "kg" };
   const fichaTmp = {
     nome: nomeTreino, nomeExibicao: limparPrefixoTreino(nomeTreino), descricao: "", categoria: "", semFallbackTreino: true,
     exercicios: [{
       exercicio: nome, seriesReps: sr, descricaoLinha: "", focoMuscular: guia.focoMuscular || "", comoFazer: guia.comoFazer || "",
-      linkYoutube: guia.linkMidia || "", modoInput: modo.modoInput, unidadePadrao: modo.unidadePadrao, ehUnilateral: verificarUnilateral(nome, sr)
+      linkYoutube: guia.linkMidia || "", modoInput: modo.modoInput, unidadePadrao: modo.unidadePadrao, circuito: modo.circuito || null, ehUnilateral: verificarUnilateral(nome, sr)
     }]
   };
   const det = getDetalhesTreino(nomeTreino, fichaTmp);
@@ -786,6 +822,7 @@ function getCatalogoExercicios() {
           grupo: g.grupo || "",
           prescricao: g.prescricao || "",
           alternativaA: g.alternativaA || "",
+          circuito: (g.circuito || []).map(p => p.nome),     // v8.6
           fichas: [],
           status: "ativo",
           noGuia: Boolean(guia[chave])

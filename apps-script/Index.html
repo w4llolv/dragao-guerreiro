@@ -169,9 +169,8 @@
         <span>Não existe ingrediente secreto</span>
       </div>
     </div>
-    <button type="button" class="btn-ic app-ajustes-btn" onclick="abrirAjustes()" title="Perfil e ajustes" aria-label="Perfil e ajustes"><svg class="ic"><use href="#i-settings"></use></svg></button>
-    <!-- v8.5: menu (instalar, novidades e sobre) -->
-    <button type="button" class="btn-ic app-menu-btn" onclick="abrirMenuApp()" title="Menu" aria-label="Menu"><svg class="ic"><use href="#i-more"></use></svg></button>
+    <!-- v8.6: um botão só no topo; perfil, ajustes e aplicativo ficam dentro do menu -->
+    <button type="button" class="btn-ic app-menu-btn" onclick="abrirAjustes()" title="Menu" aria-label="Menu"><svg class="ic"><use href="#i-more"></use></svg></button>
   </header>
 
   <!-- =========================================================================
@@ -1111,42 +1110,15 @@
   </div>
 
   <!-- v5.2: catálogo de exercícios — renomear e fundir -->
-  <!-- v6.5: Perfil e ajustes (⚙ do cabeçalho) -->
+  <!-- Menu ⋮: perfil, ajustes e aplicativo (v6.5; menu único desde a v8.6). "Sobre" é sempre o último -->
   <div id="modal-ajustes" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="aj-titulo">
     <div class="modal-card aj-card">
       <div class="modal-head">
         <button type="button" class="modal-x aj-voltar" id="aj-voltar" onclick="ajIr('inicio')" aria-label="Voltar" hidden><svg class="ic"><use href="#i-left"></use></svg></button>
-        <h3 class="modal-title" id="aj-titulo">Perfil e ajustes</h3>
+        <h3 class="modal-title" id="aj-titulo">Menu</h3>
         <button type="button" class="modal-x" onclick="fecharModal('modal-ajustes')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
       </div>
       <div id="aj-corpo"></div>
-    </div>
-  </div>
-
-  <!-- v8.5: menu ⋯ — mesmo padrão do Pit Stop e do Beri; "Sobre" é sempre o último -->
-  <div id="modal-menu-app" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="menu-app-titulo">
-    <div class="modal-card aj-card">
-      <div class="modal-head">
-        <h3 class="modal-title" id="menu-app-titulo">Menu</h3>
-        <button type="button" class="modal-x" onclick="fecharModal('modal-menu-app')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
-      </div>
-      <div class="aj-card-lista">
-        <button type="button" class="aj-row" onclick="abrirLinkApp('https://w4llolv.github.io/dragao-guerreiro/')">
-          <span class="aj-ic" aria-hidden="true"><svg class="ic"><use href="#i-phone"></use></svg></span>
-          <span class="aj-txt"><b>Instalar no celular</b><small>Abre a página: ⋮ › Instalar app</small></span>
-          <span class="aj-chev"><svg class="ic ic-s"><use href="#i-external"></use></svg></span>
-        </button>
-        <button type="button" class="aj-row" onclick="abrirLinkApp('https://github.com/w4llolv/dragao-guerreiro/blob/main/CHANGELOG.md')">
-          <span class="aj-ic" aria-hidden="true"><svg class="ic"><use href="#i-sparkles"></use></svg></span>
-          <span class="aj-txt"><b>Novidades</b><small>O que mudou em cada versão</small></span>
-          <span class="aj-chev"><svg class="ic ic-s"><use href="#i-external"></use></svg></span>
-        </button>
-        <button type="button" class="aj-row" onclick="abrirSobre()">
-          <span class="aj-ic" aria-hidden="true"><svg class="ic"><use href="#i-info"></use></svg></span>
-          <span class="aj-txt"><b>Sobre</b><small>Dragão Guerreiro v<?= getVersaoApp() ?></small></span>
-          <span class="aj-chev"><svg class="ic ic-s"><use href="#i-right"></use></svg></span>
-        </button>
-      </div>
     </div>
   </div>
 

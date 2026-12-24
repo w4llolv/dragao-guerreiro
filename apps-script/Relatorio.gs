@@ -132,9 +132,11 @@ function relCalcularPeriodo_(ctx, ini, fim) {
   const sessoes = m.sessoes.filter(se => se.iso >= ini && se.iso <= fim);
   const ids = {};
   sessoes.forEach(se => { ids[se.id] = se; });
-  const seriesPorSessaoEx = {};
+  const seriesPorSessaoEx = {}, seriesCirc = {}, cacheVoltas = {};
+  const voltasDaSessao = id => cacheVoltas[id] || (cacheVoltas[id] = circVoltas_(seriesCirc[id] || []));
   m.series.forEach(s => {
     if (!ids[s.sessao] || !s.ex) return;
+    if (circDaObs_(s.obs)) (seriesCirc[s.sessao] = seriesCirc[s.sessao] || []).push(s);
     const k = s.sessao + "|" + String(s.ex).toUpperCase();
     (seriesPorSessaoEx[k] = seriesPorSessaoEx[k] || []).push(s);
   });
@@ -173,15 +175,30 @@ function relCalcularPeriodo_(ctx, ini, fim) {
       const x = exame[e.item];
       x.dias[se.iso] = true;
       lista.forEach(s => {
-        const v = Number(s.reps) || Number(s.tempo) || 0;
+        const c = circDaObs_(s.obs);      // v8.6: circuito só de itens como este (ex.: 3 flexões) conta a volta inteira
+        const volta = c ? voltasDaSessao(sid)[c.id].filter(v => v.n === c.volta)[0] : null;
+        const tudo = volta && volta.partes.every(p => normTexto_((mapaEx[p.ex] || {}).nome).indexOf(normTexto_(e.item)) >= 0);
+        const v = tudo ? volta.total : Number(s.reps) || Number(s.tempo) || 0;
         if (v > x.melhor) { x.melhor = v; x.unidade = Number(s.reps) ? "reps" : "seg"; }
       });
     });
     if (fi.categoria === "esporte" || fi.categoria === "futebol" || fi.categoria === "cardio") return;   // sem equilíbrio muscular
-    const n = lista.length;
+    const n = lista.filter(s => !circDaObs_(s.obs)).length;     // v8.6: as voltas de circuito são contadas abaixo
     (info.p || []).forEach(c => somar(c, n, info.nome));
     (info.s || []).forEach(c => somar(c, n * 0.5, info.nome));
     if ((info.p || []).concat(info.s || []).indexOf("tornozelo") >= 0) diasTornozelo[se.iso] = true;
+  });
+
+  // v8.6: circuito — cada volta conta 1 série por músculo (½ se só for secundário), e não uma por exercício
+  sessoes.forEach(se => {
+    const cat = fichaInfo(se.ficha).categoria;
+    if (cat === "esporte" || cat === "futebol" || cat === "cardio") return;
+    const circ = voltasDaSessao(se.id);
+    Object.keys(circ).forEach(id => circ[id].forEach(v => {
+      const mus = circMusculos_(v.partes.map(p => p.ex), mapaEx), nome = (mapaEx[id] || {}).nome || "Circuito";
+      mus.p.forEach(c => somar(c, 1, nome));
+      mus.s.forEach(c => somar(c, 0.5, nome));
+    }));
   });
 
   const porSemana = v => Math.round((v / semanas) * 10) / 10;

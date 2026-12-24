@@ -57,13 +57,22 @@ function histItensSessoes_(m, idsSessao, mapaEx) {
     .sort((a, b) => idsSessao.indexOf(a.sessao) - idsSessao.indexOf(b.sessao) || a.ordem - b.ordem || a.n - b.n);
   const grupos = [], porEx = {};
   series.forEach(s => {
-    const k = s.sessao + "|" + (s.ex || ("?" + s.ordem));
-    if (!porEx[k]) { porEx[k] = { ex: s.ex, series: [] }; grupos.push(porEx[k]); }
+    const c = circDaObs_(s.obs);                       // v8.6: as partes de um circuito viram um item só
+    const k = s.sessao + "|" + (c ? "circ|" + c.id : (s.ex || ("?" + s.ordem)));
+    if (!porEx[k]) { porEx[k] = { ex: c ? c.id : s.ex, circ: !!c, series: [] }; grupos.push(porEx[k]); }
     porEx[k].series.push(s);
   });
   let volume = 0, cargaMax = 0;
   const itens = grupos.map(g => {
     const info = mapaEx[String(g.ex).toUpperCase()] || { nome: m.exercicios[g.ex] || "(exercício removido)", fator: 1, p: [], s: [] };
+    if (g.circ) {
+      const voltas = circVoltas_(g.series)[g.ex] || [];
+      const extra = g.series.map(s => circSemMarca_(s.obs)).filter(Boolean).join(" · ");
+      const mus = circMusculos_(g.series.map(s => String(s.ex).toUpperCase()), mapaEx);
+      return { exercicioId: g.ex, exercicio: info.nome, valor: voltas.reduce((mx, v) => Math.max(mx, v.total), 0), unidade: "reps", series: voltas.length,
+        musculos: mus, circuito: true, voltas: voltas.map(circTextoVolta_),
+        observacao: "[" + voltas.map((v, i) => "S" + (i + 1) + ": " + v.total + " reps").join(" | ") + "]" + (extra ? " " + extra : "") };
+    }
     const maxDe = campo => g.series.reduce((acc, s) => histTem_(s[campo]) && Number(s[campo]) > acc ? Number(s[campo]) : acc, 0);
     let valor = 0, unidade = "";
     if (g.series.some(s => histTem_(s.carga))) { valor = maxDe("carga"); unidade = "kg"; }
@@ -121,17 +130,19 @@ function getResumoSessao(dataIso, nomeTreino) {
     const idsAntes = {};
     m.sessoes.forEach(se => { if (se.iso < dataIso || (se.iso === dataIso && se.id < ids[0])) idsAntes[se.id] = true; });
     const porSessaoEx = {};
+    const guardar = (ex, un, v) => { const ch = ex + "|" + un; if (!(ch in anteriores) || v > anteriores[ch]) anteriores[ch] = v; };
     m.series.forEach(s => {
       if (!idsAntes[s.sessao] || !s.ex) return;
-      const k = s.sessao + "|" + s.ex;
+      const c = circDaObs_(s.obs);
+      if (c) guardar(s.ex, "reps", Number(s.reps) || 0);       // v8.6: a parte do circuito também é marca do exercício real
+      const k = s.sessao + "|" + (c ? c.id : s.ex);
       (porSessaoEx[k] = porSessaoEx[k] || []).push(s);
     });
     Object.keys(porSessaoEx).forEach(k => {
       const ex = k.split("|")[1];
       const tmp = histItensSessoes_({ series: porSessaoEx[k].map(s => Object.assign({}, s, { sessao: "X" })), exercicios: m.exercicios }, ["X"], mapaEx).itens[0];
       if (!tmp) return;
-      const ch = ex + "|" + tmp.unidade;
-      if (!(ch in anteriores) || tmp.valor > anteriores[ch]) anteriores[ch] = tmp.valor;
+      guardar(ex, tmp.unidade, tmp.valor);
     });
     const prs = r.itens.filter(i => i.valor > 0 && i.valor > (anteriores[i.exercicioId + "|" + i.unidade] || 0))
       .map(i => i.exercicio + ": " + datFmtNum_(i.valor) + " " + i.unidade);
@@ -216,6 +227,16 @@ function getEvolucaoExercicio(nomeOuId) {
     const mapaEx = histMapaExercicios_(ss);
     const info = mapaEx[id] || { nome: bruto, equipamento: "", fator: 1 };
     if (!id) return { sucesso: true, id: "", nome: bruto, equipamento: "", fator: 1, sessoes: [] };
+
+    if (info.circuito) {            // v8.6: evolução do circuito = maior volta sem pausa
+      const sessoesC = circHistorico_(m, id).map(h => ({
+        sessaoId: h.sessao.id, iso: h.sessao.iso, ficha: (m.fichas[h.sessao.ficha] || {}).nome || "",
+        series: h.voltas.map(v => v.total + " reps (" + circTextoVolta_(v) + ")"),
+        carga: 0, e1rm: 0, volume: 0, reps: h.voltas.reduce((t, v) => t + v.total, 0), tempo: 0, nivel: 0,
+        melhorSerie: h.voltas.reduce((mx, v) => Math.max(mx, v.total), 0), teste: false
+      }));
+      return { sucesso: true, id: id, nome: info.nome, equipamento: info.equipamento, fator: 1, movimento: "", tipoCarga: info.tipoCarga || "", variacoes: [], sessoes: sessoesC };
+    }
 
     const sessaoPorId = {};
     m.sessoes.forEach(se => { sessaoPorId[se.id] = se; });

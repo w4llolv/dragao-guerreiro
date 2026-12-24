@@ -111,6 +111,7 @@ function getAppBootstrapData() {
   const mesAtual = agora.getMonth() + 1;
   const anoAtual = agora.getFullYear();
 
+  circGarantir_(SpreadsheetApp.getActiveSpreadsheet());   // v8.6: cria os circuitos na primeira abertura
   const biblioteca = getBibliotecaTreinos();
 
   return {

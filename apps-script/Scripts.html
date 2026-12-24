@@ -12,7 +12,7 @@
    * de fichas e exercícios), Tenda de Cura (lesões e relatório) e Hall (desafios,
    * conquistas, Corpo em equilíbrio, evolução). Janelas principais: execução do
    * treino, Planejador do Oogway, Plano do exame, Plano da prova, Fechamento,
-   * ⚙ Perfil e ajustes, editores de ficha e de exercício.
+   * Menu ⋮ (perfil, ajustes e aplicativo), editores de ficha e de exercício.
    *
    * Regras de interface do projeto: mobile first; seção nova começa recolhida
    * (secaoRecolhivel); rascunho do treino em localStorage (dá para fechar e voltar).
@@ -71,7 +71,7 @@
    * acrescentar o modo dist_tempo (distância + tempo) deu tanto trabalho.
    * Modo novo? Mexa só aqui e em classificarModoInput, no servidor.
    */
-  const MODOS_SERIE = ["carga_reps", "nivel_reps", "peso_corporal", "isometria"];
+  const MODOS_SERIE = ["carga_reps", "nivel_reps", "peso_corporal", "isometria", "circuito"];   // v8.6: circuito = uma linha por volta
   /** Modos de valor único: uma linha só, sem séries. */
   const MODOS_UNICOS = ["unico", "dist_tempo", "sessao"];
 
@@ -831,7 +831,7 @@
         esconderLoading();
         if (!r || !r.sucesso) { mostrarToast((r && r.mensagem) || 'Não consegui marcar.', 'warning'); return; }
         mostrarToast(r.mensagem, 'success');
-        ajDados = null;                       // ⚙ › Fases do ano relê
+        ajDados = null;                       // ⋮ › Fases do ano relê
         carregarFechamento(fechSeg);
       })
       .withFailureHandler(function (e) { esconderLoading(); mostrarToast('Erro: ' + (e.message || e), 'error'); })
@@ -1307,7 +1307,7 @@
     if (!diaHoje) return;
 
     if (subEl) subEl.innerText = `${diaHoje.nome} (${diaHoje.dataFmt})`;
-    // v7.1: fase do plano logo abaixo do dia (toque abre ⚙ › Fases do ano)
+    // v7.1: fase do plano logo abaixo do dia (toque abre ⋮ › Fases do ano)
     const tituloWrap = panel.querySelector('.mobile-today-title-wrap');
     let faseEl = document.getElementById('mobile-today-fase');
     if (!faseEl && tituloWrap) { faseEl = document.createElement('span'); faseEl.id = 'mobile-today-fase'; tituloWrap.appendChild(faseEl); }
@@ -3507,7 +3507,7 @@
   }
 
   /**
-   * v8.1: nome da categoria para mostrar (o nome dado em ⚙ › Categorias, ou o original).
+   * v8.1: nome da categoria para mostrar (o nome dado em ⋮ › Categorias, ou o original).
    * @param {Object} f Ficha da Biblioteca.
    * @returns {string}
    */
@@ -3676,6 +3676,43 @@
   }
 
   /**
+   * v8.6: linha de uma volta de circuito — um campo de repetições por exercício e um ✓ só.
+   * @param {number} idx Índice do circuito.
+   * @param {number} n Número da volta.
+   * @param {Object} ex Circuito (ex.circuito = partes com nome curto e reps prescritas).
+   * @returns {string} HTML.
+   */
+  function htmlVoltaCircuito(idx, n, ex) {
+    const partes = ex.circuito || [];
+    return `
+      <div class="serie-row circ-row" data-serie="${n}">
+        <div class="circ-topo"><b>Volta ${n}</b><span class="circ-total">${partes.reduce((t, p) => t + (Number(p.reps) || 0), 0)} seguidas</span></div>
+        <div class="circ-campos">
+          ${partes.map(p => `<label class="circ-campo"><span>${escaparHtmlRel(p.curto)}</span>
+            <input type="number" inputmode="numeric" min="0" class="input-serie-num circ-rep" data-ex="${escaparHtmlRel(p.id)}" value="${Number(p.reps) || ''}" placeholder="reps" aria-label="${escaparHtmlRel(p.nome)}, volta ${n}" oninput="atualizarTotalVolta(this)"></label>`).join('')}
+        </div>
+        <button type="button" class="btn-check-serie" aria-label="Volta ${n} feita" onclick="alternarCheckSerie(this, ${idx})">${ic('check')}</button>
+      </div>`;
+  }
+
+  /**
+   * v8.6: repetições de cada parte de uma volta.
+   * @param {HTMLElement} row Linha da volta.
+   * @returns {Array<{id: string, reps: number}>}
+   */
+  function partesDaVolta(row) {
+    return Array.from(row.querySelectorAll('.circ-rep')).map(i => ({ id: i.getAttribute('data-ex'), reps: Math.max(0, Math.round(parseFloat(i.value || '0') || 0)) }));
+  }
+
+  /** v8.6: atualiza o total da volta ("30 seguidas") enquanto você digita. */
+  function atualizarTotalVolta(el) {
+    const row = el.closest('.circ-row');
+    if (!row) return;
+    row.querySelector('.circ-total').textContent = partesDaVolta(row).reduce((t, p) => t + p.reps, 0) + ' seguidas';
+    atualizarProgressoTreinoUI();
+  }
+
+  /**
    * Abre a tela de execução de um treino (usa o cache e aplica rascunho, se houver).
    * @param {string} nomeTreino Ficha.
    * @param {string=} dataIso Dia do treino (padrão: hoje).
@@ -3811,12 +3848,13 @@
             <button type="button" class="pa-modo-btn ${ex._teste ? 'ativo' : ''}" onclick="alternarModoTeste(${idx}, true)">${ic('trophy', 'ic-s')} Teste de limite</button>
           </div>` : ''}
           ${htmlUnilateral(idx, ex)}
+          ${ex.modoInput === 'circuito' ? `<div class="uni-box"><div class="uni-dica"><b>1 volta = ${ex.circuito.map(p => escaparHtmlRel(p.curto)).join(' → ')}, sem pausa.</b> Descanse só entre as voltas.</div></div>` : ''}
           <div class="series-container" id="series-list-${idx}">
             ${rowsHtml}
           </div>
           <div class="serie-acoes" id="btn-add-serie-${idx}" ${ex._teste ? 'hidden' : ''}>
-            <button type="button" class="btn-add-serie" onclick="removerSerie(${idx})">− Remover série</button>
-            <button type="button" class="btn-add-serie" onclick="adicionarSerieExtra(${idx})">${ic('add', 'ic-s')} Adicionar série</button>
+            <button type="button" class="btn-add-serie" onclick="removerSerie(${idx})">− Remover ${ex.modoInput === 'circuito' ? 'volta' : 'série'}</button>
+            <button type="button" class="btn-add-serie" onclick="adicionarSerieExtra(${idx})">${ic('add', 'ic-s')} Adicionar ${ex.modoInput === 'circuito' ? 'volta' : 'série'}</button>
           </div>
         `;
       } else if (ex.modoInput === "dist_tempo") {
@@ -3999,6 +4037,7 @@
     const segIso = extrairSegundosIsometria(ex.seriesReps);
     // pós-aula começa pela prescrição (20/10, 50…), não pelo último máximo
     const base = ex._opcional && (ex.modoInput === 'peso_corporal' || ex.modoInput === 'isometria') ? '' : ex.ultimoValorNum;
+    if (ex.modoInput === 'circuito') return Array.from({ length: extrairMetaSeries(ex.seriesReps) }, (_, i) => htmlVoltaCircuito(idx, i + 1, ex)).join('');   // v8.6
     if (ex._teste) return gerarHtmlLinhaSerie(idx, 1, ex.modoInput, base, metaTexto, segIso, ex.exercicio, { teste: true });
     let html = '';
     const qtd = extrairMetaSeries(ex.seriesReps);
@@ -4126,6 +4165,12 @@
     const segIso = extrairSegundosIsometria(ex.seriesReps);
 
     const base = ex._opcional && (ex.modoInput === 'peso_corporal' || ex.modoInput === 'isometria') ? '' : ex.ultimoValorNum;
+    if (ex.modoInput === 'circuito') {   // v8.6
+      list.insertAdjacentHTML('beforeend', htmlVoltaCircuito(idxEx, numSerie, ex));
+      atualizarProgressoTreinoUI();
+      agendarRascunho();
+      return;
+    }
     list.insertAdjacentHTML('beforeend', gerarHtmlLinhaSerie(idxEx, numSerie, ex.modoInput, base, metaTexto, segIso, ex.exercicio));
     atualizarProgressoTreinoUI();
   }
@@ -4135,7 +4180,7 @@
     const list = document.getElementById(`series-list-${idxEx}`);
     if (!list) return;
     const rows = list.querySelectorAll('.serie-row');
-    if (rows.length <= 1) { mostrarToast('O exercício precisa de pelo menos uma série. Para tirar o exercício, use a lixeira.', 'info'); return; }
+    if (rows.length <= 1) { mostrarToast(`O exercício precisa de pelo menos uma ${list.querySelector('.circ-row') ? 'volta' : 'série'}. Para tirar o exercício, use a lixeira.`, 'info'); return; }
     rows[rows.length - 1].remove();
     atualizarProgressoTreinoUI();
     agendarRascunho();
@@ -4323,7 +4368,7 @@
   let timerWakeLock = null;
 
   /**
-   * v8.0: bipe curto gerado pelo navegador (sem arquivo de som). Respeita ⚙ › Som do cronômetro.
+   * v8.0: bipe curto gerado pelo navegador (sem arquivo de som). Respeita ⋮ › Som do cronômetro.
    * @param {number} freq Frequência (Hz).
    * @param {number} ms Duração.
    * @param {number=} atrasoMs Atraso para começar.
@@ -4374,7 +4419,7 @@
   });
 
   /**
-   * Cronômetro de isometria com preparo regressivo (segundos de preparo em ⚙ Ajustes).
+   * Cronômetro de isometria com preparo regressivo (segundos de preparo no menu ⋮).
    * v8.0: conta pelo relógio, toca som, mantém a tela acesa e devolve ao campo da série o tempo ajustado no ±10 s.
    * @param {number} segundos Duração.
    * @param {string} titulo Título.
@@ -4637,6 +4682,7 @@
         const linhas = Array.from(lista.querySelectorAll('.serie-row')).map(row => ({
           v1: row.querySelector('.serie-val-1') ? row.querySelector('.serie-val-1').value : undefined,
           v2: row.querySelector('.serie-val-2') ? row.querySelector('.serie-val-2').value : undefined,
+          p: row.classList.contains('circ-row') ? Array.from(row.querySelectorAll('.circ-rep')).map(i => i.value) : undefined,   // v8.6
           done: row.classList.contains('serie-done')
         }));
         r.series[nome] = linhas;
@@ -4700,6 +4746,8 @@
         const a = row.querySelector('.serie-val-1'), c = row.querySelector('.serie-val-2');
         if (a && d.v1 !== undefined) a.value = d.v1;
         if (c && d.v2 !== undefined) c.value = d.v2;
+        const reps = row.querySelectorAll('.circ-rep');                       // v8.6
+        if (reps.length && Array.isArray(d.p) && d.p.length === reps.length) { reps.forEach((el, k) => { el.value = d.p[k]; }); atualizarTotalVolta(reps[0]); }
         if (d.done) { row.classList.add('serie-done'); marcadas++; }
       });
     });
@@ -4972,8 +5020,12 @@
     if (exs.some(e => normBusca(e.exercicio) === normBusca(nome))) { mostrarToast("Esse exercício já está no treino.", "warning"); return; }
     const ctx = trocaCtx;
     const orig = ctx.modo === 'trocar' ? exs[ctx.idx] : null;
+    // v8.6: circuito ↔ exercício comum não herdam a prescrição um do outro
+    const catNovo = (catalogoTroca || []).find(c => normBusca(c.exercicio) === normBusca(nome));
+    const mudaCircuito = !!(orig && (orig.modoInput === 'circuito') !== !!(catNovo && catNovo.modoInput === 'circuito'));
+    if (mudaCircuito && !seriesRepsCatalogo) seriesRepsCatalogo = '3x 10';
     let sr = seriesRepsCatalogo || (orig && orig.seriesReps) || '3x10';
-    if (orig && seriesRepsCatalogo && /seg/i.test(orig.seriesReps || '') === /seg/i.test(seriesRepsCatalogo)) sr = orig.seriesReps;   // mantém a prescrição do original
+    if (orig && !mudaCircuito && seriesRepsCatalogo && /seg/i.test(orig.seriesReps || '') === /seg/i.test(seriesRepsCatalogo)) sr = orig.seriesReps;   // mantém a prescrição do original
     const doCatalogo = !!(orig && sr !== orig.seriesReps);   // v8.5: na semana leve, a prescrição do catálogo também é reduzida
     // v8.5: "Sempre (muda a ficha)" — grava na ficha depois que a troca de hoje der certo
     const gravarNaFicha = !!(orig && trocaSempre && !document.getElementById('troca-sempre-box').hidden);
@@ -4981,7 +5033,7 @@
     // v8.2: exercício que a ficha tem nesta posição (se a troca já foi gravada na ficha, é o próprio exercício de hoje)
     const exFicha = orig ? (orig._fichaAtual ? orig.exercicio : (orig._substitui || orig.exercicio)) : '';
     const voltaAoOriginal = !!(orig && !orig._extra && normBusca(nome) === normBusca(exFicha));
-    const prescFicha = orig && /seg/i.test(orig.seriesReps || '') !== /seg/i.test(sr) ? sr : '';   // só muda se o tipo mudou
+    const prescFicha = orig && (mudaCircuito || /seg/i.test(orig.seriesReps || '') !== /seg/i.test(sr)) ? sr : '';   // só muda se o tipo mudou
     fecharModal('modal-troca-exercicio');
     mostrarLoading(`Buscando histórico de ${nome}...`);
     google.script.run
@@ -5040,9 +5092,10 @@
     if (fichaEd.ficha.itens.some((it, j) => j !== i && normBusca(it.nome) === normBusca(existe.exercicio))) { mostrarToast('Esse exercício já está na ficha.', 'warning'); return; }
     const it = fichaEd.ficha.itens[i];
     const tempoAntes = /seg/i.test(it.presc || ''), tempoDepois = /seg/i.test(existe.seriesReps || '');
-    const mesmoTipo = tempoAntes === tempoDepois;
+    const mesmoTipo = tempoAntes === tempoDepois && !!it.circuito === (existe.modoInput === 'circuito');   // v8.6: circuito ↔ exercício comum muda a prescrição
     // v8.5: "de" leva as prescrições por fase do exercício antigo (só quando os dois são por repetição ou os dois por tempo)
-    fichaEd.ficha.itens[i] = { id: '', de: mesmoTipo ? (it.de || it.id || '') : '', nome: existe.exercicio, presc: mesmoTipo ? it.presc : (existe.seriesReps || it.presc) };
+    const doCirc = existe.modoInput === 'circuito' ? (existe.partes || []) : null;
+    fichaEd.ficha.itens[i] = { id: '', circuito: doCirc, de: mesmoTipo ? (it.de || it.id || '') : '', nome: existe.exercicio, presc: mesmoTipo ? it.presc : (existe.seriesReps || it.presc) };
     fecharModal('modal-troca-exercicio');
     renderizarEditorFicha();
   }
@@ -5342,6 +5395,16 @@
         const todasAsLinhas = Array.from(card.querySelectorAll('.serie-row'));
         const rows = (haSerieMarcada || ex._opcional || modoEscolha) ? todasAsLinhas.filter(linha => linha.classList.contains('serie-done')) : todasAsLinhas;
         if (!rows.length) return;
+        if (ex.modoInput === 'circuito') {   // v8.6: um item só na tela; o servidor grava cada parte no exercício real
+          const voltas = rows.map(r => partesDaVolta(r).filter(p => p.reps > 0)).filter(v => v.length);
+          if (!voltas.length) return;
+          const totais = voltas.map(v => v.reduce((t, p) => t + p.reps, 0));
+          const melhor = Math.max.apply(null, totais);
+          if (melhor > (Number(ex.recordePessoal) || 0)) prsBatidos.push(`${ex.exercicio}: ${melhor} reps`);
+          itensParaSalvar.push({ exercicio: ex.exercicio, valor: melhor, unidade: 'reps', observacao: `[${totais.map((t, i) => `S${i + 1}: ${t} reps`).join(' | ')}]`,
+            substitui: ex._substitui || '', teste: false, circuito: voltas.map(v => ({ partes: v })), voltas: voltas.map(v => v.map(p => p.reps).join('+')) });
+          return;
+        }
         let maiorValor = 0;
         const assinaturas = [];
 
@@ -5936,7 +5999,8 @@
       total = fmtSegResumo(seg);
       detalhe = ss.map(x => fmtSegResumo(x.seg)).join(' · ');
     }
-    return { tipo: tipo, series: ss.length, total: total, melhor: melhor, detalhe: detalhe, reps: reps, seg: seg };
+    if (item.voltas) detalhe = item.voltas.join(' · ');   // v8.6: circuito mostra 18+6+6 em vez do total
+    return { un: item.voltas ? 'volta' : 'série', tipo: tipo, series: ss.length, total: total, melhor: melhor, detalhe: detalhe, reps: reps, seg: seg };
   }
 
   /**
@@ -5947,8 +6011,8 @@
   function textoNumerosExercicio(item) {
     const n = numerosExercicio(item);
     if (!n) return `${item.valor} ${item.unidade || ''}`.trim();
-    if (n.series === 1) return `1 série · ${n.melhor}`;
-    return [`${n.series} séries`, n.total ? `${n.total} no total` : '', `melhor série ${n.melhor}`].filter(Boolean).join(' · ');
+    if (n.series === 1) return `1 ${n.un} · ${n.melhor}${item.voltas ? ` (${item.voltas[0]})` : ''}`;
+    return [`${n.series} ${n.un}s`, n.total ? `${n.total} no total` : '', `melhor ${n.un} ${n.melhor}`].filter(Boolean).join(' · ');
   }
   function exibirResumoPosTreino(nomeTreino, itens, volumeKg, cargaMaximaKg, prs, exerciciosDaFicha, extras) {
     extras = extras || {};
@@ -6064,16 +6128,16 @@
         const ponto = '<i class="res-ponto">•</i>';
         const corpo = n
           ? (n.series === 1
-            ? `<div class="res-total">${escaparHtmlRel(n.melhor)}</div><div class="res-sub">1 série</div>`
+            ? `<div class="res-total">${escaparHtmlRel(n.melhor)}</div><div class="res-sub">1 ${n.un}${i.voltas ? ` ${ponto} ${escaparHtmlRel(i.voltas[0])}` : ''}</div>`
             : `<div class="res-total">${escaparHtmlRel(n.total || n.melhor)}${n.total ? ' <small>no total</small>' : ''}</div>
-               <div class="res-sub">${n.series} séries ${ponto} melhor série <b>${escaparHtmlRel(n.melhor)}</b></div>`)
+               <div class="res-sub">${n.series} ${n.un}s ${ponto} melhor ${n.un} <b>${escaparHtmlRel(n.melhor)}</b></div>`)
           : `<div class="res-total">${escaparHtmlRel(String(i.valor))} ${escaparHtmlRel(i.unidade || '')}</div>`;
         const lados = String(i.nota || (obsLivre.match(/(lado mais fraco: \S+( · outro lado: [^·]+)?|outro lado: [^·]+)/) || [])[0] || '').trim();   // v8.5
         const nota = n && n.series > 1 ? n.detalhe : (!n && obsLivre && normBusca(obsLivre) !== 'meta unica' ? obsLivre : '');
         return `<div class="res-ex">
           <div class="res-ex-nome">${escaparHtmlRel(i.exercicio)}${ehPR(i) ? ' <span class="res-pr">🏆 PR</span>' : ''}</div>
           <div class="res-ex-nums">${corpo}</div>
-          ${nota ? `<div class="res-ex-nota">Séries: ${escaparHtmlRel(nota).split(' · ').join(' ' + ponto + ' ')}</div>` : ''}
+          ${nota ? `<div class="res-ex-nota">${i.voltas ? 'Voltas' : 'Séries'}: ${escaparHtmlRel(nota).split(' · ').join(' ' + ponto + ' ')}</div>` : ''}
           ${lados ? `<div class="res-ex-nota">${escaparHtmlRel(lados.charAt(0).toUpperCase() + lados.slice(1))}</div>` : ''}
         </div>`;
       }).join('');
@@ -7109,7 +7173,7 @@
       { chave: 'musculacao', icone: '🏋️', titulo: 'Armadura de Ferro', categoria: 'Musculação', atual: Number(m.musculacao || 0), meta: Number(metasBase.musculacao || 10) * mult, unidade: 'treinos' },
       { chave: 'funcional', icone: '🤸', titulo: 'Raiz Firme', categoria: 'Funcional', atual: Number(m.funcional || 0), meta: Number(metasBase.funcional || 4) * mult, unidade: 'sessões' }
     ];
-    // v7.6: ordem e visibilidade escolhidas em ⚙ › Metas do Hall
+    // v7.6: ordem e visibilidade escolhidas em ⋮ › Metas do Hall
     const visao = (configApp && configApp.hallVisao) || [];
     if (visao.length) {
       const pos = {}; visao.forEach((v, i) => { pos[v.chave] = v.visivel === false ? -1 : i; });
@@ -7830,10 +7894,12 @@
 
 
   // ========================================================================
-  // v6.5 — Perfil e ajustes (⚙ do cabeçalho)
+  // v6.5 — Perfil e ajustes (menu ⋮ do cabeçalho)
   // ========================================================================
   let prefsApp = { panda: true, preparo: 5, vibrar: true, som: true, nome: '' };
   let ajDados = null;
+  let ajPagina = 'inicio';                   // v8.6: página aberta do menu ⋮
+  const AJ_SEM_DADOS = ['inicio', 'preferencias'];   // páginas que não esperam o servidor
   const AJ_DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];   // ordem fixa (o servidor não garante a ordem das chaves)
   const AJ_FAIXAS = ['Branca', 'Amarela', 'Laranja', 'Verde', 'Azul', 'Roxa', 'Marrom', 'Preta'];
   const AJ_ROT_CURTO = { '🏠 Home-Office': 'Casa', '🏢 Presencial': 'Presencial', '☀️ Livre': 'Livre' };
@@ -7849,7 +7915,7 @@
     try { localStorage.setItem('dg_panda', prefsApp.panda === false ? '0' : '1'); } catch (e) { /* sem localStorage: vale só nesta sessão */ }
   }
 
-  /** v8.1: grava os nomes das categorias (⚙ › Categorias dos treinos) e redesenha a Biblioteca. */
+  /** v8.1: grava os nomes das categorias (⋮ › Categorias dos treinos) e redesenha a Biblioteca. */
   function ajSalvarCategorias() {
     const lista = Array.from(document.querySelectorAll('#aj-corpo .aj-cat-nome')).map(inp => ({ id: inp.getAttribute('data-id'), nome: inp.value.replace(/\s+/g, ' ').trim() }));
     if (lista.some(c => c.nome && c.nome.length < 2)) { mostrarToast('Nome curto demais.', 'warning'); return; }
@@ -7864,33 +7930,41 @@
     }).catch(e => { esconderLoading(); mostrarToast('Erro: ' + (e.message || e), 'error'); });
   }
 
-  /** v8.5: menu ⋯ (instalar, novidades e sobre), no mesmo padrão do Pit Stop e do Beri. */
-  function abrirMenuApp() { abrirModalPersonalizado('modal-menu-app'); }
-
   /**
    * v8.5: abre um endereço fora do app (página de instalação, novidades).
    * @param {string} url Endereço.
    */
   function abrirLinkApp(url) { window.open(url, '_blank'); }
 
-  /** v8.5: menu ⋯ › Sobre. */
+  /** v8.5: menu ⋮ › Sobre. */
   function abrirSobre() { abrirModalPersonalizado('modal-sobre'); }   // abre por cima do menu
 
   /**
-   * Abre a tela ⚙ Perfil e ajustes.
-   * @param {string=} secao Página inicial ("inicio", "perfil", "rotina", "hall", "corpo", "manutencao").
+   * v8.6: abre o menu ⋮, o único botão do topo: perfil, ajustes de treino, preferências, manutenção e aplicativo.
+   * O menu aparece na hora; os dados do perfil e das metas chegam em seguida.
+   * @param {string=} secao Página inicial ("inicio", "perfil", "rotina", "hall", "corpo", "preferencias", "manutencao").
    */
   function abrirAjustes(secao) {
     abrirModalPersonalizado('modal-ajustes');
-    if (ajDados) { ajIr(secao || 'inicio'); return; }
-    document.getElementById('aj-corpo').innerHTML = '<div class="aj-carregando"><div class="spinner"></div>Carregando…</div>';
+    ajPagina = secao || 'inicio';
+    ajIr(ajPagina);
+    if (ajDados) return;
     google.script.run
       .withSuccessHandler(function (r) {
-        if (!r || !r.sucesso) { document.getElementById('aj-corpo').innerHTML = `<div class="aj-vazio">${escaparHtmlRel((r && r.mensagem) || 'Não consegui carregar os ajustes.')}</div>`; return; }
-        ajDados = r; ajIr(secao || 'inicio');
+        if (!r || !r.sucesso) { ajFalhou((r && r.mensagem) || 'Não consegui carregar os ajustes.'); return; }
+        ajDados = r; ajIr(ajPagina);
       })
-      .withFailureHandler(function (e) { document.getElementById('aj-corpo').innerHTML = `<div class="aj-vazio">Erro: ${escaparHtmlRel(e.message || e)}</div>`; })
+      .withFailureHandler(function (e) { ajFalhou('Erro: ' + (e.message || e)); })
       .getPerfilAjustes();
+  }
+
+  /**
+   * v8.6: os dados não chegaram. No início do menu, avisa; numa página, mostra o motivo.
+   * @param {string} msg Mensagem.
+   */
+  function ajFalhou(msg) {
+    if (AJ_SEM_DADOS.includes(ajPagina)) { mostrarToast(msg, 'error'); return; }
+    document.getElementById('aj-corpo').innerHTML = `<div class="aj-vazio">${escaparHtmlRel(msg)}</div>`;
   }
 
   // linha tocável vira <button>; sem ação (ex.: com botões dentro) vira <div>, para não aninhar botões
@@ -7906,45 +7980,59 @@
   const ajToggle = (chave, ligado) => `<span class="aj-toggle ${ligado ? 'on' : ''}" role="switch" aria-checked="${ligado}" onclick="event.stopPropagation(); ajAlternarPref('${chave}')"><i></i></span>`;
 
   /**
-   * Desenha uma página da tela ⚙.
+   * Desenha uma página do menu ⋮.
    * @param {string} pagina Página.
    */
   function ajIr(pagina) {
-    const d = ajDados; if (!d) return;
+    ajPagina = pagina;
+    const d = ajDados || {};
     const corpo = document.getElementById('aj-corpo');
-    const titulo = { inicio: 'Perfil e ajustes', perfil: 'Perfil', rotina: 'Rotina de trabalho', hall: 'Metas do Hall', corpo: 'Corpo em equilíbrio', fases: 'Fases do ano', manutencao: 'Backup e manutenção', categorias: 'Categorias dos treinos' }[pagina] || 'Perfil e ajustes';
+    const titulo = { inicio: 'Menu', preferencias: 'Preferências', perfil: 'Perfil', rotina: 'Rotina de trabalho', hall: 'Metas do Hall', corpo: 'Corpo em equilíbrio', fases: 'Fases do ano', manutencao: 'Backup e manutenção', categorias: 'Categorias dos treinos' }[pagina] || 'Menu';
     document.getElementById('aj-titulo').textContent = titulo;
     document.getElementById('aj-voltar').hidden = pagina === 'inicio';
+    if (!ajDados && !AJ_SEM_DADOS.includes(pagina)) { corpo.innerHTML = '<div class="aj-carregando"><div class="spinner"></div>Carregando…</div>'; return; }
     const p = d.perfil || {};
-    if (pagina === 'inicio') {
-      const presenciais = AJ_DIAS.filter(k => /Presencial/.test((d.rotina || {})[k] || '')).map(k => k.slice(0, 3));
-      const mh = d.metasHall || {};
-      const exame = p.exame ? `exame em ${p.exame.dias} dia${p.exame.dias === 1 ? '' : 's'}` : 'sem exame marcado';
+    if (pagina === 'preferencias') {   // v8.6: página própria
       corpo.innerHTML = `
-        <button type="button" class="aj-perfil" onclick="ajIr('perfil')">
-          <span class="aj-avatar" aria-hidden="true">${p.nome ? escaparHtmlRel(p.nome.trim().charAt(0).toUpperCase()) : '🐼'}</span>
-          <span class="aj-txt"><b>${escaparHtmlRel(p.nome || 'Seu nome')}</b><small>${p.faixa ? 'Faixa ' + escaparHtmlRel(p.faixa.toLowerCase()) + ' · ' : ''}${exame}</small></span>
-          <span class="aj-chev">${ic('right', 'ic-s')}</span>
-        </button>
-        <div class="aj-grupo">Rotina e metas</div>
-        <div class="aj-card-lista">
-          ${ajLinha(ic('calendar'), 'Rotina de trabalho', presenciais.length ? presenciais.join(' e ') + ' presencial' : 'Sem dias presenciais', "ajIr('rotina')")}
-          ${ajLinha(ic('trophy'), 'Metas do Hall', `Kung Fu ${mh.kungFu || '—'} · Corrida ${mh.corrida || '—'} km · Musculação ${mh.musculacao || '—'}`, "ajIr('hall')")}
-          ${ajLinha(ic('chart'), 'Corpo em equilíbrio', 'Séries por músculo, rotina e exame', "ajIr('corpo')")}
-        </div>
-        <div class="aj-grupo">Preferências</div>
         <div class="aj-card-lista">
           ${ajLinha('🐼', 'Panda no carregamento', 'Na abertura e ao salvar treino', "ajAlternarPref('panda')", ajToggle('panda', prefsApp.panda !== false))}
           ${ajLinha(ic('timer'), 'Preparo', 'Contagem antes da isometria', '', `<span class="aj-stepper" onclick="event.stopPropagation()"><button type="button" aria-label="Menos" onclick="ajMudarPreparo(-1)">−</button><b id="aj-preparo">${prefsApp.preparo} s</b><button type="button" aria-label="Mais" onclick="ajMudarPreparo(1)">+</button></span>`)}
           ${ajLinha('📳', 'Vibrar no cronômetro', 'No fim do preparo e da série', "ajAlternarPref('vibrar')", ajToggle('vibrar', prefsApp.vibrar !== false))}
           ${ajLinha('🔔', 'Som do cronômetro', 'Bipes no fim do preparo, nos 3 últimos segundos e no fim', "ajAlternarPref('som')", ajToggle('som', prefsApp.som !== false))}
-        </div>
-        <div class="aj-grupo">Dados</div>
+        </div>`;
+      return;
+    }
+    if (pagina === 'inicio') {
+      const presenciais = AJ_DIAS.filter(k => /Presencial/.test((d.rotina || {})[k] || '')).map(k => k.slice(0, 3));
+      const mh = d.metasHall || {};
+      const sub = t => ajDados ? t : 'Carregando…';
+      const fora = `<span class="aj-chev">${ic('external', 'ic-s')}</span>`;
+      const exame = !ajDados ? 'Carregando…' : p.exame ? `exame em ${p.exame.dias} dia${p.exame.dias === 1 ? '' : 's'}` : 'sem exame marcado';
+      corpo.innerHTML = `
+        <button type="button" class="aj-perfil" onclick="ajIr('perfil')">
+          <span class="aj-avatar" aria-hidden="true">${p.nome ? escaparHtmlRel(p.nome.trim().charAt(0).toUpperCase()) : '🐼'}</span>
+          <span class="aj-txt"><b>${escaparHtmlRel(p.nome || (ajDados ? 'Seu nome' : 'Perfil'))}</b><small>${p.faixa ? 'Faixa ' + escaparHtmlRel(p.faixa.toLowerCase()) + ' · ' : ''}${exame}</small></span>
+          <span class="aj-chev">${ic('right', 'ic-s')}</span>
+        </button>
+        <div class="aj-grupo">Treino</div>
         <div class="aj-card-lista">
+          ${ajLinha(ic('calendar'), 'Rotina de trabalho', sub(presenciais.length ? presenciais.join(' e ') + ' presencial' : 'Sem dias presenciais'), "ajIr('rotina')")}
+          ${ajLinha(ic('trophy'), 'Metas do Hall', sub(`Kung Fu ${mh.kungFu || '—'} · Corrida ${mh.corrida || '—'} km · Musculação ${mh.musculacao || '—'}`), "ajIr('hall')")}
+          ${ajLinha(ic('chart'), 'Corpo em equilíbrio', 'Séries por músculo, rotina e exame', "ajIr('corpo')")}
           ${ajLinha(ic('edit'), 'Categorias dos treinos', 'Renomear as categorias da Biblioteca', "ajIr('categorias')")}
+        </div>
+        <div class="aj-grupo">Ajustes</div>
+        <div class="aj-card-lista">
+          ${ajLinha(ic('settings'), 'Preferências', 'Cronômetro, som, vibração e panda', "ajIr('preferencias')")}
           ${ajLinha(ic('archive'), 'Backup e manutenção', d.ultimoBackup ? 'Último backup: ' + escaparHtmlRel(d.ultimoBackup) : 'Backup, integridade e diagnóstico', "ajIr('manutencao')")}
         </div>
-        <div class="aj-rodape">${p.conta ? escaparHtmlRel(p.conta) + ' · ' : ''}Dragão Guerreiro ${escaparHtmlRel(d.versao || '')}</div>`;
+        <div class="aj-grupo">Aplicativo</div>
+        <div class="aj-card-lista">
+          ${ajLinha(ic('phone'), 'Instalar no celular', 'Abre a página: ⋮ › Instalar app', "abrirLinkApp('https://w4llolv.github.io/dragao-guerreiro/')", fora)}
+          ${ajLinha(ic('sparkles'), 'Novidades', 'O que mudou em cada versão', "abrirLinkApp('https://github.com/w4llolv/dragao-guerreiro/blob/main/CHANGELOG.md')", fora)}
+          ${ajLinha(ic('info'), 'Sobre', 'Versão e créditos', 'abrirSobre()')}
+        </div>
+        ${p.conta ? `<div class="aj-rodape">${escaparHtmlRel(p.conta)}</div>` : ''}`;
       return;
     }
     if (pagina === 'categorias') {   // v8.1
@@ -8021,7 +8109,7 @@
     }
   }
 
-  // ===== v7.6: Plano do exame (antes "Fases do ano", em ⚙) — mora no Planejador, como o Plano da prova =====
+  // ===== v7.6: Plano do exame (antes "Fases do ano", no menu ⋮) — mora no Planejador, como o Plano da prova =====
   let planoExameDados = null;
   /** Abre o Plano do exame (fases, semanas leves e pausas do Kung Fu). */
   function abrirPlanoExame() {
@@ -8124,7 +8212,7 @@
   function ajAlternarPref(chave) {
     prefsApp[chave] = prefsApp[chave] === false;
     aplicarPreferencias();
-    ajIr('inicio');
+    ajIr('preferencias');
     ajSalvar('prefs', { [chave]: prefsApp[chave] }, true);
   }
 
@@ -8343,10 +8431,11 @@
       <div class="aj-grupo" style="margin-top:0">Exercícios · ${f.itens.length}</div>
       <div class="aj-card-lista">
         ${f.itens.length ? f.itens.map((it, i) => `
-          <div class="aj-row aj-row-estatica ef-item">
+          <div class="aj-row aj-row-estatica ef-item${it.circuito && it.circuito.length ? ' ef-circ' : ''}">
             <span class="ef-num">${i + 1}</span>
             <span class="aj-txt"><b>${escaparHtmlRel(it.nome)}${it.arquivado ? ' <span class="ef-arquivado">arquivado</span>' : ''}</b>
-              <input type="text" class="input-carga ef-presc" data-i="${i}" value="${escaparHtmlRel(it.presc || '')}" placeholder="3x 10" aria-label="Prescrição de ${escaparHtmlRel(it.nome)}"></span>
+              <input type="text" class="input-carga ef-presc" data-i="${i}" value="${escaparHtmlRel(it.presc || '')}" placeholder="${it.circuito ? '2x 18+6+6' : '3x 10'}" aria-label="Prescrição de ${escaparHtmlRel(it.nome)}">
+              ${it.circuito && it.circuito.length ? `<small>Voltas x reps na ordem: ${it.circuito.map(escaparHtmlRel).join(' + ')}</small>` : ''}</span>
             <span class="ef-acoes">
               <button type="button" aria-label="Trocar por outro exercício" title="Trocar" onclick="lerCamposEditorFicha(); trocaCtx = { modo: 'fichaTrocar', idx: ${i} }; abrirSeletorTroca();">${ic('swap', 'ic-s')}</button>
               <button type="button" aria-label="Subir" ${i === 0 ? 'disabled' : ''} onclick="moverItemFicha(${i}, -1)">${ic('up', 'ic-s')}</button>
@@ -8409,7 +8498,7 @@
     const existe = catalogoTroca && catalogoTroca.find(c => normBusca(c.exercicio) === normBusca(nome));
     if (!existe) { mostrarToast('Escolha um exercício da lista do catálogo.', 'warning'); return; }
     if (fichaEd.ficha.itens.some(it => normBusca(it.nome) === normBusca(existe.exercicio))) { mostrarToast('Esse exercício já está na ficha.', 'warning'); return; }
-    fichaEd.ficha.itens.push({ id: '', nome: existe.exercicio, presc: seriesReps || existe.seriesReps || '3x 10' });
+    fichaEd.ficha.itens.push({ id: '', circuito: existe.modoInput === 'circuito' ? (existe.partes || []) : null, nome: existe.exercicio, presc: seriesReps || existe.seriesReps || '3x 10' });
     fecharModal('modal-troca-exercicio');
     renderizarEditorFicha();
   }
@@ -8469,6 +8558,9 @@
         exEd = { ex: r.ex, apoio: r.apoio, novoMov: false };
         eeCarregarMusculos();
         document.getElementById('ee-titulo').textContent = id ? 'Editar exercício' : 'Novo exercício';
+        // v8.6: circuito tem o próprio formulário
+        exEd.circ = r.ex.circuito ? { voltas: Number((/(\d+)\s*x/i.exec(r.ex.presc || '') || [])[1]) || 3, partes: r.ex.circuito.map(p => ({ id: p.id, reps: p.reps })) } : null;
+        if (exEd.circ) document.getElementById('ee-titulo').textContent = 'Editar circuito';
         renderizarEditorExercicio();
         abrirModalPersonalizado('modal-editar-exercicio');
       })
@@ -8504,6 +8596,7 @@
 
   /** Desenha o editor de exercícios (dados, movimento, músculos e tipo de carga). */
   function renderizarEditorExercicio() {
+    if (exEd.circ) { renderizarEditorCircuito(); return; }   // v8.6
     const e = exEd.ex, a = exEd.apoio, m = eeMov();
     const esc = escaparHtmlRel;
     const musc = (a.musculos || []).map(([c, n]) => {
@@ -8512,6 +8605,7 @@
     }).join('');
     const avisoMov = !exEd.novoMov && m && m.uso > 1 ? `<div class="aj-nota">Os músculos valem para os ${m.uso} exercícios do movimento "${esc(m.nome)}".</div>` : '';
     document.getElementById('ee-corpo').innerHTML = `
+      ${htmlTipoEditor()}
       <label class="clinical-label" for="ee-nome">Nome</label>
       <input type="text" id="ee-nome" class="input-carga" maxlength="80" value="${esc(e.nome)}" placeholder="Ex.: Remada Curvada com Barra Livre">
       ${e.id ? `<div class="aj-nota" style="margin-top:4px">Mudar o nome mantém o histórico; o nome antigo vira apelido.</div>` : ''}
@@ -8554,6 +8648,120 @@
         <button type="button" class="btn-action" onclick="fecharModal('modal-editar-exercicio')">Cancelar</button>
         <button type="button" class="btn-action btn-primario" onclick="salvarEditorExercicio()">${ic('check', 'ic-s')} ${e.id ? 'Salvar' : 'Criar exercício'}</button>
       </div>`;
+  }
+
+  /** v8.6: ao criar, escolhe entre exercício e circuito. */
+  function htmlTipoEditor() {
+    if (exEd.ex.id) return '';
+    return `<div class="pa-modo" role="group" aria-label="O que criar">
+      <button type="button" class="pa-modo-btn ${exEd.circ ? '' : 'ativo'}" onclick="ecAlternar(false)">Exercício</button>
+      <button type="button" class="pa-modo-btn ${exEd.circ ? 'ativo' : ''}" onclick="ecAlternar(true)">Circuito</button></div>`;
+  }
+
+  /**
+   * v8.6: alterna o formulário de criação entre exercício e circuito (guarda o que foi digitado).
+   * @param {boolean} circuito true = circuito.
+   */
+  function ecAlternar(circuito) {
+    if (!!exEd.circ === !!circuito) return;
+    if (exEd.circ) { ecLerCampos(); exEd.circGuardado = exEd.circ; exEd.circ = null; }
+    else { eeLerCampos(); exEd.circ = exEd.circGuardado || { voltas: 3, partes: [{ id: '', reps: '' }, { id: '', reps: '' }] }; }
+    document.getElementById('ee-titulo').textContent = exEd.circ ? 'Novo circuito' : 'Novo exercício';
+    renderizarEditorExercicio();
+  }
+
+  /** v8.6: lê o formulário do circuito para o estado em memória. */
+  function ecLerCampos() {
+    const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+    const e = exEd.ex;
+    if (!document.getElementById('ec-nome')) return;
+    e.nome = v('ec-nome'); e.grupo = v('ec-grupo'); e.foco = v('ec-foco'); e.como = v('ec-como'); e.midia = v('ec-midia');
+    exEd.circ.voltas = v('ec-voltas');
+    exEd.circ.partes = Array.from(document.querySelectorAll('#ee-corpo .ec-parte')).map(l => ({ id: l.querySelector('select').value, reps: l.querySelector('input').value }));
+    const st = document.querySelector('#ee-corpo .aj-seg[data-campo="status"] button.on');
+    if (st) e.status = st.getAttribute('data-valor');
+  }
+
+  /**
+   * v8.6: muda a lista de exercícios do circuito.
+   * @param {string} acao "add", "del", "sobe" ou "desce".
+   * @param {number=} i Índice.
+   */
+  function ecParte(acao, i) {
+    ecLerCampos();
+    const p = exEd.circ.partes;
+    if (acao === 'add') p.push({ id: '', reps: '' });
+    if (acao === 'del') p.splice(i, 1);
+    if (acao === 'sobe' || acao === 'desce') { const j = i + (acao === 'sobe' ? -1 : 1); if (p[j]) { const t = p[i]; p[i] = p[j]; p[j] = t; } }
+    renderizarEditorCircuito();
+  }
+
+  /** v8.6: desenha o editor de circuito. */
+  function renderizarEditorCircuito() {
+    const e = exEd.ex, a = exEd.apoio, c = exEd.circ, esc = escaparHtmlRel;
+    const opcoes = sel => {
+      const lista = (a.partes || []).slice();
+      if (sel && !lista.some(x => x.id === sel)) lista.unshift({ id: sel, nome: ((a.exercicios || []).find(x => x.id === sel) || {}).nome || sel + ' (arquivado)' });
+      return '<option value="">— escolha —</option>' + lista.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc(x.nome)}</option>`).join('');
+    };
+    document.getElementById('ee-corpo').innerHTML = `
+      ${htmlTipoEditor()}
+      <label class="clinical-label" for="ec-nome">Nome</label>
+      <input type="text" id="ec-nome" class="input-carga" maxlength="80" value="${esc(e.nome)}" placeholder="Ex.: Circuito de Flexões">
+      <div class="aj-grupo">Exercícios na ordem, sem pausa</div>
+      <div class="aj-card-lista">
+        ${c.partes.map((p, i) => `
+        <div class="ec-parte">
+          <div class="ec-linha"><span class="ef-num">${i + 1}</span>
+            <select class="select-foco ee-select" aria-label="Exercício ${i + 1}">${opcoes(p.id)}</select></div>
+          <div class="ec-linha"><label class="ec-reps"><input type="number" inputmode="numeric" min="1" max="500" class="input-serie-num" value="${esc(p.reps)}" placeholder="reps" aria-label="Repetições do exercício ${i + 1}"> reps</label>
+            <span class="ef-acoes">
+              <button type="button" aria-label="Subir" ${i === 0 ? 'disabled' : ''} onclick="ecParte('sobe', ${i})">${ic('up', 'ic-s')}</button>
+              <button type="button" aria-label="Descer" ${i === c.partes.length - 1 ? 'disabled' : ''} onclick="ecParte('desce', ${i})">${ic('down', 'ic-s')}</button>
+              <button type="button" class="ef-remover" aria-label="Remover" ${c.partes.length <= 2 ? 'disabled' : ''} onclick="ecParte('del', ${i})">${ic('delete', 'ic-s')}</button>
+            </span></div>
+        </div>`).join('')}
+      </div>
+      ${c.partes.length < (a.maxPartes || 5) ? `<button type="button" class="btn-add-ex" onclick="ecParte('add')">${ic('add')} Adicionar exercício</button>` : ''}
+      <div class="aj-nota">Só exercícios por repetição e sem carga. Estas repetições são o padrão: em cada ficha, a prescrição pode mudar (ex.: 2x 18+6+6).</div>
+      <div class="ef-linha2 ee-linha2">
+        <div><label class="clinical-label" for="ec-voltas">Voltas</label>
+          <input type="number" inputmode="numeric" id="ec-voltas" class="input-carga" min="1" max="8" value="${esc(c.voltas)}"></div>
+        <div><label class="clinical-label" for="ec-grupo">Grupo</label>
+          <input type="text" id="ec-grupo" class="input-carga" list="ec-grupos" maxlength="40" value="${esc(e.grupo)}" placeholder="Empurrar">
+          <datalist id="ec-grupos">${(a.grupos || []).map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
+      </div>
+      <label class="clinical-label" for="ec-foco">Foco muscular (texto)</label>
+      <input type="text" id="ec-foco" class="input-carga" maxlength="200" value="${esc(e.foco)}" placeholder="Peitoral, tríceps e ombros">
+      <label class="clinical-label" for="ec-como">Como fazer</label>
+      <textarea id="ec-como" class="input-carga sessao-comentario" rows="3" maxlength="1000">${esc(e.como)}</textarea>
+      <label class="clinical-label" for="ec-midia">Vídeo ou GIF (link)</label>
+      <input type="url" id="ec-midia" class="input-carga" maxlength="500" value="${esc(e.midia)}" placeholder="https://youtube.com/...">
+      ${e.id ? `<label class="clinical-label">Situação</label>
+      <span class="aj-seg" data-campo="status">${[['ativo', 'Ativo'], ['arquivado', 'Arquivado']].map(([v, r]) => `<button type="button" class="${(e.status === 'arquivado' ? 'arquivado' : 'ativo') === v ? 'on' : ''}" data-valor="${v}" onclick="ajSegmento(this)">${r}</button>`).join('')}</span>` : ''}
+      <div class="aj-nota">Ao treinar, cada exercício conta no próprio histórico. O histórico já gravado não muda.</div>
+      <div class="modal-buttons">
+        <button type="button" class="btn-action" onclick="fecharModal('modal-editar-exercicio')">Cancelar</button>
+        <button type="button" class="btn-action btn-primario" onclick="salvarEditorCircuito()">${ic('check', 'ic-s')} ${e.id ? 'Salvar' : 'Criar circuito'}</button>
+      </div>`;
+  }
+
+  /** v8.6: valida e grava o circuito (salvarCircuitoApp). */
+  function salvarEditorCircuito() {
+    ecLerCampos();
+    const e = exEd.ex, c = exEd.circ;
+    if (String(e.nome || '').trim().length < 2) { mostrarToast('Dê um nome para o circuito.', 'warning'); return; }
+    if (c.partes.some(p => !p.id)) { mostrarToast('Escolha todos os exercícios do circuito.', 'warning'); return; }
+    if (c.partes.some(p => !(Number(p.reps) >= 1))) { mostrarToast('Informe as repetições de cada exercício.', 'warning'); return; }
+    mostrarLoading('Salvando o circuito...');
+    gsChamar('salvarCircuitoApp', { id: e.id, nome: e.nome, grupo: e.grupo, foco: e.foco, como: e.como, midia: e.midia, status: e.status, voltas: c.voltas, partes: c.partes }).then(r => {
+      esconderLoading();
+      if (!r || !r.sucesso) { mostrarToast((r && r.mensagem) || 'Não consegui salvar.', 'error'); return; }
+      fecharModal('modal-editar-exercicio');
+      Object.keys(detalhesCache).forEach(k => { delete detalhesCache[k]; });
+      mostrarToast(r.mensagem, 'success');
+      recarregarAposMudancaCatalogo();
+    }).catch(err => { esconderLoading(); mostrarToast('Erro ao salvar: ' + (err.message || err), 'error'); });
   }
 
   /**

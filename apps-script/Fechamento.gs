@@ -176,7 +176,7 @@ function fechExerciciosDivida_(ss, dividas) {
   dividas.forEach(d => {
     const cands = Object.keys(mapa).filter(id => {
       const x = mapa[id], i = info[id] || {};
-      return i.status === "ativo" && !soForaDaAcademia(id) && (x.p || []).indexOf(d.cod) >= 0 && !FECH_GRUPOS_FORA.test(i.grupo || "") && !/kung fu|tai chi|chi kung|fisioterapia|corrida|esteira|bike/i.test(i.nome || "");
+      return i.status === "ativo" && !x.circuito && !soForaDaAcademia(id) && (x.p || []).indexOf(d.cod) >= 0 && !FECH_GRUPOS_FORA.test(i.grupo || "") && !/kung fu|tai chi|chi kung|fisioterapia|corrida|esteira|bike/i.test(i.nome || "");
     }).sort((a, b) => ((mapa[b].p[0] === d.cod) - (mapa[a].p[0] === d.cod)) || ((uso[b] || 0) - (uso[a] || 0)) || info[a].nome.localeCompare(info[b].nome));
     const escolhidos = cands.filter(id => !usados[id]).slice(0, 2);
     escolhidos.forEach(id => { usados[id] = true; });

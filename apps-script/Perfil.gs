@@ -407,8 +407,10 @@ function getFichaParaEditar(nome) {
       nomeEx[exId] = String(r[1] || "").trim();
       if (excForaDeCirculacao_(r[6])) foraEx[exId] = true;
     });
+    const circ = circLer_(ss);                 // v8.6: a ordem das repetições aparece embaixo do nome
+    const partesDe = id => circ[id] ? circNomesCurtos_(circ[id].map(p => nomeEx[p.id] || p.id)) : null;
     const itens = datLer_(ss, EST_ABAS.fichaEx).filter(r => String(r[0]).trim() === id).sort((a, b) => Number(a[1]) - Number(b[1]))
-      .map(r => ({ id: String(r[2]).trim().toUpperCase(), nome: nomeEx[String(r[2]).trim().toUpperCase()] || String(r[2]), presc: String(r[3] === undefined ? "" : r[3]), arquivado: !!foraEx[String(r[2]).trim().toUpperCase()] }));
+      .map(r => ({ id: String(r[2]).trim().toUpperCase(), nome: nomeEx[String(r[2]).trim().toUpperCase()] || String(r[2]), presc: String(r[3] === undefined ? "" : r[3]), arquivado: !!foraEx[String(r[2]).trim().toUpperCase()], circuito: partesDe(String(r[2]).trim().toUpperCase()) }));
     return { sucesso: true, ficha: { id: id, nome: String(linha[1]).trim(), modId: String(linha[2] || "").trim(), grupo: String(linha[3] || "C").trim().toUpperCase(), icone: String(linha[5] || "").trim(), descricao: String(linha[4] || "").trim(), status: String(linha[9] || "ativa").trim(), itens: itens }, modalidades: mods };
   } catch (e) { console.error(e.stack || e); return { sucesso: false, mensagem: e.message }; }
 }
@@ -519,11 +521,17 @@ function getExercicioParaEditar(id) {
       grupos: grupos, tiposCarga: TX_TIPOS_CARGA, musculos: TX_MUSCULOS.map(m => [m[0], m[1]]),
       exercicios: ativos.map(r => ({ id: String(r[0]).trim().toUpperCase(), nome: String(r[1]).trim() })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     };
+    // v8.6: circuitos e os exercícios que podem entrar neles (por repetição e sem carga)
+    const circ = circLer_(ss);
+    apoio.partes = ativos.filter(r => !circ[String(r[0]).trim().toUpperCase()] && classificarModoInput(String(r[1]).trim(), "3x 10", "").modoInput === "peso_corporal")
+      .map(r => ({ id: String(r[0]).trim().toUpperCase(), nome: String(r[1]).trim() })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    apoio.maxPartes = CIRC_MAX_PARTES;
     if (!String(id || "").trim()) return { sucesso: true, ex: { id: "", nome: "", foco: "", como: "", midia: "", status: "ativo", equip: "", presc: "3x 10", grupo: "", altId: "", movId: "", tipo: "total" }, apoio: apoio };
     const r = dados.filter(x => String(x[0]).trim().toUpperCase() === String(id).trim().toUpperCase())[0];
     if (!r) throw new Error("Exercício " + id + " não encontrado.");
     const alt = String(r[11] || "").trim();
     return { sucesso: true, apoio: apoio, ex: {
+      circuito: circ[String(r[0]).trim().toUpperCase()] || null,
       id: String(r[0]).trim().toUpperCase(), nome: String(r[1]).trim(), foco: String(r[2] || ""), como: String(r[3] || ""), midia: String(r[4] || ""),
       status: String(r[6] || "ativo").trim().toLowerCase() || "ativo", equip: String(r[8] || ""), presc: String(r[9] || ""), grupo: String(r[10] || ""),
       altId: /^EX-\d+$/i.test(alt) ? alt.toUpperCase() : ((apoio.exercicios.filter(e => normChaveExata_(e.nome) === normChaveExata_(alt))[0] || {}).id || ""),
@@ -595,6 +603,7 @@ function salvarExercicioApp(d) {
       const item = excPorId_(cat, id);
       if (!item) throw new Error("Exercício " + id + " não encontrado.");
       if (item.status === "mesclado") throw new Error("Este exercício foi fundido em outro.");
+      if (circLer_(ss)[id]) throw new Error("Este é um circuito: edite pelo editor de circuito.");
       if (item.nome !== nome) exRenomear_(ss, id, nome, "App (editor de exercício)");
       Object.keys(campos).forEach(col => cat.aba.getRange(item.linha, Number(col)).setValue(campos[col]));
       msg = "Exercício salvo.";

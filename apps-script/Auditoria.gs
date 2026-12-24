@@ -25,7 +25,8 @@ const AUD_ESSENCIAIS = {
   "Sessões": "Uma linha por treino realizado.",
   "Séries": "Uma linha por série. É aqui que mora o histórico.",
   "Movimentos": "Movimentos (ex.: Desenvolvimento) e os músculos que trabalham. Alimenta o mapa muscular e o relatório.",
-  "Preferências": "Perfil, rotina de trabalho padrão, preferências e ordem das conquistas. Editada pela tela ⚙.",
+  "Preferências": "Perfil, rotina de trabalho padrão, preferências e ordem das conquistas. Editada pelo menu ⋮.",
+  "Circuitos": "Exercícios de cada circuito, na ordem, com as repetições. Editada em Pergaminhos › Exercícios.",
   "Metas do Corpo": "Metas do relatório Corpo em equilíbrio (séries por músculo, equilíbrios, rotina, exame).",
   "Fases": "Fases do Plano do exame (datas, semanas leves) e pausas do Kung Fu.",
   "Prescrições por Fase": "Prescrições que mudam conforme a fase (sobrepõem a prescrição de base da ficha).",
@@ -172,7 +173,7 @@ function faxinaAbasDescartaveis() {
  * Nada é apagado: as abas continuam lá, recebendo dados, só não aparecem na
  * barra de baixo da planilha. Para ver de novo: mostrarTodasAsAbas.
  */
-const AUD_OCULTAR = ["Apelidos", "Ficha_Exercícios", "Exercícios", "Modalidades", "Movimentos", "Prescrições por Fase", "Semana Modelo", "Planos Oogway", "Log de fusões"];
+const AUD_OCULTAR = ["Apelidos", "Ficha_Exercícios", "Exercícios", "Modalidades", "Movimentos", "Circuitos", "Prescrições por Fase", "Semana Modelo", "Planos Oogway", "Log de fusões"];
 
 /**
  * Menu 🐉 › Esconder abas que só o app usa (AUD_OCULTAR). Nada é apagado.

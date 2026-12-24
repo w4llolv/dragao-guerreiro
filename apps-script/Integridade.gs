@@ -144,6 +144,19 @@ function intAnalisar_(ss) {
     });
   }
 
+  // --- C2. v8.6: Circuitos
+  const abaCirc = obterAba_(ss, CIRC_ABA);
+  if (abaCirc && abaCirc.getLastRow() > 1) {
+    abaCirc.getRange(2, 1, abaCirc.getLastRow() - 1, 4).getValues().forEach((d, i) => {
+      const id = String(d[2] || "").trim();
+      if (!String(d[0] || "").trim() || !id) return;
+      if (!excPorId_(cat, String(d[0]))) A.problemas.push("Circuitos L" + (i + 2) + ": o circuito " + d[0] + " não existe na aba Exercícios.");
+      const d2 = destinoDeId(id);
+      if (d2.para) set(abaCirc, CIRC_ABA, i + 2, 3, id, d2.para.id, "Circuito " + d[0] + ": " + id + " → " + nomeItem(d2.para));
+      else if (d2.perdido) A.pendentes.push("Circuito " + d[0] + ": " + id + " não existe e não tem destino definido.");
+    });
+  }
+
   // --- D. Alternativa_A (vira ID)
   cat.linhas.forEach(it => {
     if (it.status === "mesclado") return;

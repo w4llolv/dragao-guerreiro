@@ -1,5 +1,15 @@
 # Novidades do Dragão Guerreiro
 
+## 8.6 (24/12/2026)
+- **Um botão só no topo:** o menu ⋮ reúne perfil, treino (rotina, metas, corpo em equilíbrio, categorias), ajustes (preferências, backup) e aplicativo (instalar, novidades, sobre).
+- **Circuitos:** Circuito de Flexões (punho, ponta de dedo e pantera) e Circuito de Abdominais (curto, longo e bicicleta).
+  - Uma linha por volta, com um campo de repetições por exercício e um ✓ só.
+  - Cada parte conta no histórico do próprio exercício: evolução, recordes e prontidão para o exame.
+  - O recorde do circuito é a maior sequência sem pausa.
+  - Nas metas do corpo, cada volta conta 1 série por músculo.
+- **Criar e editar circuitos** em Pergaminhos › Exercícios.
+- **Superiores 3:** o bloco Faixa passa a usar os dois circuitos, com as mesmas repetições.
+
 ## 8.5 (24/12/2026)
 - **Palácio:** com um treino em andamento, o botão vira **Continuar**. Sem rascunho, segue "Iniciar treino".
 - **Teste de limite em qualquer treino**, nos exercícios de peso corporal e de tempo (antes, só no pós-aula). O máximo do teste vale como recorde, mas não vira a sugestão das próximas séries.

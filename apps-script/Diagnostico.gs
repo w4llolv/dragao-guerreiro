@@ -21,23 +21,24 @@
  * Se você colar os HTML de uma versão e este arquivo de outra, as assinaturas
  * vão divergir — isso não é defeito, é o diagnóstico avisando da mistura.
  */
-const DIAG_VERSAO = "v8.5";
+const DIAG_VERSAO = "v8.6";
 const DIAG_ASSINATURAS = {
-  Index: "92ca7ad42fc959e1",
-  Estilo: "af1c0ce6ab302a34",
-  Scripts: "0095617b41448e04",
+  Index: "4beba28144e739e7",
+  Estilo: "cb04a225c63fbb8c",
+  Scripts: "d8427b0d8e79f873",
   GooglePicker: "34abded183125506"
 };
 
 /** Funções do servidor chamadas pelo app (google.script.run). */
-const DIAG_FUNCOES_APP = ["definirModoProvaApp", "definirStatusFicha", "encerrarPlanoOogwayApp", "excluirDesafio", "excluirRegistroTreino", "fundirExerciciosApp", "getAppBootstrapData", "getBibliotecaTreinos", "getCatalogoExercicios", "getCategoriasApp", "getCatalogoTroca", "getDadosConquistas", "getDadosSemana", "getDesafiosConcluidosPaginado", "getDetalheModalidadeHall", "getDetalhesTreino", "getEvolucaoExercicio", "getFasesAjustes", "getExercicioParaEditar", "getExercicioParaTroca", "getFechamentoSemana", "getFichaParaEditar", "getLesoesRecentes", "getOogwayPainel", "getPerfilAjustes", "getPlanoCorridaDados", "getRelatorioCorpo", "getRelatorioMedico", "getResumoSessao", "getSemanaModelo", "getUltimasExecucoesFichas", "iniciarPlanoOogwayApp", "limparAgendaSemana", "manutencaoApp", "marcarDesafioConcluido", "marcarSemanaLeveApp", "montarFichaDividaApp", "obterConfiguracaoGooglePicker", "registrarResumoPlanoApp", "renomearExercicioApp", "salvarAgendaNoBanco", "salvarCategoriasApp", "salvarDesafio", "salvarExecucaoCompleta", "salvarExercicioApp", "salvarFichaApp", "salvarOuComplementarDossieLesao", "salvarPerfilAjustes", "salvarRecessoApp", "salvarRotinaDia", "trocarExercicioNaFichaApp"];
+const DIAG_FUNCOES_APP = ["definirModoProvaApp", "definirStatusFicha", "encerrarPlanoOogwayApp", "excluirDesafio", "excluirRegistroTreino", "fundirExerciciosApp", "getAppBootstrapData", "getBibliotecaTreinos", "getCatalogoExercicios", "getCategoriasApp", "getCatalogoTroca", "getDadosConquistas", "getDadosSemana", "getDesafiosConcluidosPaginado", "getDetalheModalidadeHall", "getDetalhesTreino", "getEvolucaoExercicio", "getFasesAjustes", "getExercicioParaEditar", "getExercicioParaTroca", "getFechamentoSemana", "getFichaParaEditar", "getLesoesRecentes", "getOogwayPainel", "getPerfilAjustes", "getPlanoCorridaDados", "getRelatorioCorpo", "getRelatorioMedico", "getResumoSessao", "getSemanaModelo", "getUltimasExecucoesFichas", "iniciarPlanoOogwayApp", "limparAgendaSemana", "manutencaoApp", "marcarDesafioConcluido", "marcarSemanaLeveApp", "montarFichaDividaApp", "obterConfiguracaoGooglePicker", "registrarResumoPlanoApp", "renomearExercicioApp", "salvarAgendaNoBanco", "salvarCategoriasApp", "salvarCircuitoApp", "salvarDesafio", "salvarExecucaoCompleta", "salvarExercicioApp", "salvarFichaApp", "salvarOuComplementarDossieLesao", "salvarPerfilAjustes", "salvarRecessoApp", "salvarRotinaDia", "trocarExercicioNaFichaApp"];
 
 /** Todas as funções de cada arquivo .gs: se faltar alguma, o arquivo não está no projeto (ou chegou incompleto). */
 const DIAG_ARQUIVOS = {
   "Agenda.gs": ["obterMapaRotinasCustom", "salvarRotinaDia", "getDadosSemana", "lerRotinaFixa_", "salvarAgendaNoBanco", "limparAgendaSemana"],
   "Auditoria.gs": ["audBuscar_", "audClassificar_", "auditarPlanilha", "faxinaAbasDescartaveis", "ocultarAbasTecnicas", "mostrarTodasAsAbas"],
   "Base.gs": ["onOpen", "normTexto_", "normChaveExata_", "normParseSeries_", "normNumSerie_", "normParseSegmento_", "estId_"],
-  "Biblioteca.gs": ["limparPrefixoTreino", "obterSinonimosExercicio", "classificarModoInput", "verificarUnilateral", "obterMapaGuiaExercicios", "inferirPerfisTreino_", "getBibliotecaTreinos", "itemDeFicha_", "bibliotecaDasFichas_", "resumirEquipamentoFicha_", "normalizarChaveModalidade_", "obterMapaCategoriasTreinos_", "obterChaveModalidade_", "fichaPorApelido_", "getDetalhesTreino", "getUltimasExecucoesFichas", "getCatalogoTroca", "getExercicioParaTroca", "getHistoricoCargas", "getCatalogoExercicios", "definirStatusFicha"],
+  "Biblioteca.gs": ["limparPrefixoTreino", "obterSinonimosExercicio", "classificarModoInput", "verificarUnilateral", "obterMapaGuiaExercicios", "modoDoExercicio_", "inferirPerfisTreino_", "getBibliotecaTreinos", "itemDeFicha_", "bibliotecaDasFichas_", "resumirEquipamentoFicha_", "normalizarChaveModalidade_", "obterMapaCategoriasTreinos_", "obterChaveModalidade_", "fichaPorApelido_", "getDetalhesTreino", "getUltimasExecucoesFichas", "getCatalogoTroca", "getExercicioParaTroca", "getHistoricoCargas", "getCatalogoExercicios", "definirStatusFicha"],
+  "Circuitos.gs": ["circLer_", "circPartesDaPrescricao_", "circNomesCurtos_", "circMarca_", "circDaObs_", "circSemMarca_", "circVoltas_", "circMusculos_", "circHistorico_", "circTextoVolta_", "circGarantir_", "circTrocarBlocoFaixa_", "salvarCircuitoApp"],
   "Corrida.gs": ["corExerciciosDeCorrida_", "getPerfilCorrida", "getPlanoCorridaDados", "corGarantirColunasDesafios_"],
   "Código.gs": ["normalizarNomeAba_", "obterAba_", "doGet", "getVersaoApp", "include", "getIconDataUri", "getAppBootstrapData", "criarBackupPlanilha", "backupRotacionar_", "instalarBackupSemanal", "removerBackupSemanal", "obterConfiguracaoGooglePicker"],
   "Dados.gs": ["datLer_", "datIso_", "datCarregar_", "datFmtNum_", "datTextoSerie_", "obterLinhasProgresso_", "hallLinhasNovo_", "datSeriesDeLinha_", "datProximoId_", "gravarExecucaoNova_", "datGravarPernas_", "reverterExecucaoNova_", "datExcluirSessao_", "datTemSessao_"],
@@ -185,6 +186,8 @@ function diagFichas_() {
   datLer_(ss, EST_ABAS.fichaEx).forEach(r => { const f = String(r[0]).trim(); (itens[f] = itens[f] || []).push(String(r[2] || "").trim().toUpperCase()); });
   const nome = id => (ex[id] || {}).nome || id;
   Object.keys(ficha).forEach(f => (itens[f] || []).forEach(id => { if (!ex[id] || ex[id].fora) out.push("! " + ficha[f] + ": \"" + nome(id) + "\" está arquivado e fica fora do treino. Troque em Pergaminhos › ficha › Editar."); }));
+  const circ = circLer_(ss);      // v8.6
+  Object.keys(circ).forEach(c => { if (ex[c] && !ex[c].fora) circ[c].forEach(p => { if (!ex[p.id] || ex[p.id].fora) out.push("! Circuito \"" + nome(c) + "\": \"" + nome(p.id) + "\" está arquivado e fica fora da volta."); }); });
   const porDia = {};
   faseLerModelo_(ss).filter(m => m.familia === "div6" && m.academia).forEach(m => { (porDia[m.diaNum] = porDia[m.diaNum] || []).push(m); });
   for (let d = 1; d < 6; d++) {
@@ -197,7 +200,7 @@ function diagFichas_() {
     const [f, id, tipo] = k.split("|");
     if (ficha[f] && (itens[f] || []).indexOf(id) < 0) out.push("! Prescrições por Fase: " + nome(id) + " (" + tipo + ") não está na ficha " + ficha[f] + ".");
   });
-  return out.length ? out : ["✓ nenhum exercício arquivado nas fichas, nenhuma repetição em dias seguidos e prescrições de fase em ordem"];
+  return out.length ? out : ["✓ nenhum exercício arquivado nas fichas e circuitos, nenhuma repetição em dias seguidos e prescrições de fase em ordem"];
 }
 
 /**

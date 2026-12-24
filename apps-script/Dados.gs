@@ -110,7 +110,8 @@ function datTextoSerie_(s) {
  * @returns {Array<Array<*>>} Cabeçalho + linhas [Data ISO, Treino, Exercício, Valor, Unidade, Observações, Valor sem teste].
  *   Valor/Unidade = melhor carga (kg), nível, distância (km), tempo (seg ou min) ou reps;
  *   Observações = "[S1: ... | S2: ...]" quando há várias séries.
- *   v8.5: Valor sem teste = o mesmo valor ignorando séries de teste de limite ("" se só houve teste).
+ *   v8.5: Valor sem teste = o mesmo valor ignorando séries de teste de limite e, desde a v8.6, de circuito
+ *   ("" se só houve esse tipo de série). É o que vira sugestão das próximas séries.
  */
 function obterLinhasProgresso_(ss) {
   const m = datCarregar_(ss);
@@ -146,15 +147,16 @@ function obterLinhasProgresso_(ss) {
       else if (g.series.some(s => tem(s.reps))) { valor = max("reps"); unidade = "reps"; }
       const textos = g.series.map(datTextoSerie_).filter(Boolean);
       const multi = g.series.length > 1 || g.series.some(s => tem(s.carga) && tem(s.reps));
-      const obsLivre = g.series.map(s => s.obs).filter(o => o && !/^origem:|reps não registradas|^exercício:/.test(o) && !/ · origem:/.test(o)).join(" · ");
+      const obsLivre = g.series.map(s => circSemMarca_(s.obs)).filter(o => o && !/^origem:|reps não registradas|^exercício:/.test(o) && !/ · origem:/.test(o)).join(" · ");
       let obs;
       if (multi && textos.length) obs = "[" + textos.join(" | ") + "]";
-      else obs = (g.series[0].obs || "").replace(/\s*·?\s*origem: Progresso L\d+/, "").replace(/reps não registradas/, "").replace(/^[\s·]+|[\s·]+$/g, "");
+      else obs = circSemMarca_(g.series[0].obs).replace(/\s*·?\s*origem: Progresso L\d+/, "").replace(/reps não registradas/, "").replace(/^[\s·]+|[\s·]+$/g, "");
       if (!obs && !multi) obs = obsLivre;
       let semTeste = valor;
-      if (g.series.some(s => /teste de limite/i.test(s.obs))) {
+      const foraDaSugestao = s => /teste de limite/i.test(s.obs) || !!circDaObs_(s.obs);
+      if (g.series.some(foraDaSugestao)) {
         const campo = { kg: "carga", "nível": "nivel", km: "dist", reps: "reps", seg: "tempo", min: "tempo" }[unidade];
-        const v = g.series.filter(s => !/teste de limite/i.test(s.obs) && tem(s[campo])).map(s => Number(s[campo]));
+        const v = g.series.filter(s => !foraDaSugestao(s) && tem(s[campo])).map(s => Number(s[campo]));
         semTeste = v.length ? Math.max.apply(null, v) : "";
         if (semTeste !== "" && unidade === "min") semTeste = Math.round(semTeste / 60 * 100) / 100;
       }
@@ -262,6 +264,7 @@ function datProximoId_(aba, prefixo, largura) {
  * @param {string} nomeTreino Nome da ficha.
  * @param {Array<{exercicio: string, valor: number, unidade: string, observacao: string, substitui: string, tempoSeg: number, teste: boolean, nota: string}>} itens Exercícios.
  *   nota (v8.5): texto curto gravado na 1ª série (ex.: "lado mais fraco: esquerdo · outro lado: 12 reps").
+ *   circuito (v8.6): voltas [{partes: [{id, reps}]}]; cada parte vira uma série do exercício real.
  * @param {string} origemSessao Origem gravada na sessão ("app").
  * @param {{inicio: string, fim: string, pernas: string}} horas Horário (HH:MM) e termômetro de pernas.
  * @returns {{sesInicio: number, sesQtd: number, serInicio: number, serQtd: number, fichaInicio: number, fichaQtd: number,
@@ -299,6 +302,10 @@ function gravarExecucaoNova_(ss, dataIso, nomeTreino, itens, origemSessao, horas
     m.exPorChave[k] = novo;
     return novo;
   };
+  // v8.6: confere as partes dos circuitos antes de gravar qualquer coisa
+  itens.forEach(it => (it.circuito || []).forEach(v => v.partes.forEach(p => {
+    if (m.exercicios[p.id] === undefined) throw new Error("O circuito \"" + it.exercicio + "\" usa um exercício que não existe mais (" + p.id + ").");
+  })));
   const itensRes = itens.map(it => ({ it: it, exId: resolverEx(String(it.exercicio).trim()) }));
   if (novosEx.length) {
     reg.exInicio = abaEx.getLastRow() + 1; reg.exQtd = novosEx.length;
@@ -358,6 +365,23 @@ function gravarExecucaoNova_(ss, dataIso, nomeTreino, itens, origemSessao, horas
     const unidade = String(x.it.unidade || "");
     if (normTexto_(unidade) === "sessao") return;               // presença: só a sessão, sem série
     const valor = Number(String(x.it.valor ?? 0).replace(",", ".")) || 0;
+    if (x.it.circuito && x.it.circuito.length) {              // v8.6: cada parte é uma série do exercício real
+      const circId = String(x.exId).toUpperCase();
+      let volta = existentes.reduce((mx, s) => { const c = circDaObs_(s.obs); return c && c.id === circId ? Math.max(mx, c.volta) : mx; }, 0);
+      const trocado = String(x.it.substitui || "").trim();
+      const origemEx = trocado ? "substituto" : (planejado[fichaId + "|" + x.exId] ? "planejado" : "extra");
+      x.it.circuito.forEach((v, iV) => {
+        volta++;
+        const total = v.partes.reduce((t, p) => t + p.reps, 0);
+        v.partes.forEach((p, iP) => {
+          if (!ordemPorEx[p.id]) ordemPorEx[p.id] = ++ordem;
+          serieN[p.id] = (serieN[p.id] || 0) + 1;
+          const obsP = circMarca_(circId, volta, total) + (trocado && !iV && !iP ? " · substitui: " + trocado : "");
+          linhasSer.push([proxSer(), sessaoId, p.id, ordemPorEx[p.id], serieN[p.id], origemEx, "", p.reps, "", "", "", obsP]);
+        });
+      });
+      return;
+    }
     if (!ordemPorEx[x.exId]) ordemPorEx[x.exId] = ++ordem;
     const subst = String(x.it.substitui || "").trim();
     datSeriesDeLinha_(valor, unidade, String(x.it.observacao || "").trim(), x.it.tempoSeg).forEach((s, iS) => {

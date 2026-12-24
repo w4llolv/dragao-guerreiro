@@ -115,7 +115,7 @@ function txFatorVolume_(tipoCarga, nome, equipamento) {
  * sem movimento, do Foco_Muscular; em último caso, do Grupo.
  * @param {Spreadsheet} ss Planilha.
  * @returns {Object<string, {nome: string, equipamento: string, status: string, movId: string, movimento: string,
- *   tipoCarga: string, fator: number, p: string[], s: string[]}>}
+ *   tipoCarga: string, fator: number, p: string[], s: string[], circuito?: boolean}>}
  */
 function txMapaExercicios_(ss) {
   const abaEx = obterAba_(ss, EST_ABAS.exercicios);
@@ -141,6 +141,13 @@ function txMapaExercicios_(ss) {
     if (!mus.p.length && !mus.s.length) mus = txMusculosDoTexto_(r[10]);   // último recurso: o Grupo
     out[id] = { nome: nome, equipamento: equip, status: String(r[6] || "").trim().toLowerCase() || "ativo", movId: mov ? movId : "", movimento: mov ? mov.nome : "",
       tipoCarga: tipo, fator: txFatorVolume_(tipo, nome, equip), p: mus.p, s: mus.s };
+  });
+  // v8.6: o circuito trabalha os músculos das partes dele
+  const circ = circLer_(ss);
+  Object.keys(circ).forEach(id => {
+    if (!out[id]) return;
+    const m = circMusculos_(circ[id].map(p => p.id), out);
+    out[id].p = m.p; out[id].s = m.s; out[id].circuito = true;
   });
   return out;
 }

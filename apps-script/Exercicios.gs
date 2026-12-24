@@ -210,6 +210,8 @@ function exFundir_(ss, idSai, idFica, origem) {
   if (sai.id.toUpperCase() === fica.id.toUpperCase()) throw new Error("Escolha dois exercícios diferentes.");
   if (sai.status === "mesclado") throw new Error("\"" + sai.nome + "\" já foi fundido antes.");
   if (fica.status === "mesclado") throw new Error("\"" + fica.nome + "\" já foi fundido em outro. Escolha o que ficou.");
+  const circ = circLer_(ss);                                    // v8.6
+  if (circ[sai.id.toUpperCase()] || circ[fica.id.toUpperCase()]) throw new Error("Um circuito não pode ser fundido. Edite ou arquive o circuito.");
   const ID_SAI = sai.id, ID_FICA = fica.id, aba = cat.aba;
   const r = { sai: sai.nome, fica: fica.nome, series: 0, fichas: 0, fichasRepetidas: 0, alternativas: 0, apelidos: 0 };
 
@@ -247,6 +249,18 @@ function exFundir_(ss, idSai, idFica, origem) {
       else { abaFE.getRange(i + 2, 3).setValue(ID_FICA); jaTem[String(d[0]) + "|" + ID_FICA.toUpperCase()] = true; r.fichas++; log.fe.push(String(d[0]) + "|" + d[1]); }
     });
     apagar.sort((a, b) => b - a).forEach(l => abaFE.deleteRows(l, 1));
+  }
+
+  // 3b) v8.6: circuitos que usavam o que sai
+  const abaCirc = obterAba_(ss, CIRC_ABA);
+  if (abaCirc && abaCirc.getLastRow() > 1) {
+    const linhasC = abaCirc.getRange(2, 1, abaCirc.getLastRow() - 1, 4).getValues();
+    log.circ = [];
+    linhasC.forEach((d, i) => {
+      if (String(d[2] || "").trim().toUpperCase() !== ID_SAI.toUpperCase()) return;
+      abaCirc.getRange(i + 2, 3, 1, 2).setValues([[ID_FICA, fica.nome]]);
+      log.circ.push(String(d[0]) + "|" + d[1]);
+    });
   }
 
   // 4) alternativas que apontavam para o que sai passam a apontar para o que fica
@@ -420,6 +434,12 @@ function exDesfazerFusao_(ss, idSai, aplicar) {
 
   if (serRng && plano.series) serRng.setValues(serVals);
   feTrocas.forEach(l => abaFE.getRange(l, 3).setValue(sai.id));
+  const abaCirc = obterAba_(ss, CIRC_ABA);                      // v8.6
+  if (fica && (entrada.circ || []).length && abaCirc && abaCirc.getLastRow() > 1) {
+    abaCirc.getRange(2, 1, abaCirc.getLastRow() - 1, 3).getValues().forEach((d, i) => {
+      if (entrada.circ.indexOf(String(d[0]) + "|" + d[1]) >= 0 && String(d[2]).trim().toUpperCase() === fica.id.toUpperCase()) abaCirc.getRange(i + 2, 3, 1, 2).setValues([[sai.id, sai.nome]]);
+    });
+  }
   feNovas.forEach(r => abaFE.getRange(abaFE.getLastRow() + 1, 1, 1, 4).setValues([r.slice(0, 4)]));
   const hoje = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy");
   cat.aba.getRange(sai.linha, EXC_COL.status).setValue("ativo");
