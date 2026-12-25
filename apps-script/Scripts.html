@@ -80,7 +80,6 @@
   let treinoAtualExecucao = null;
   let dataIsoExecucao = null;
   let detalhesTreinoAtual = null;
-  let instanciaGrafico = null;
   let ultimoResumoTexto = "";
   let resumoNomeAtual = "";      // v5.3: a tela de conclusão também abre para treinos já feitos
   let resumoDataIsoAtual = "";
@@ -2785,24 +2784,6 @@
   // ========================================================================
   // OOGWAY v2 (Fase 3b) — planejamento semanal por cotas e regras de recuperação
   // ========================================================================
-  const OOGWAY_PROIBIDOS = /fisioterapia|futebol|kung ?fu|v[eé]spera|simulado|manuten[cç][aã]o sem/i;   // nunca são sugeridos (v7.0: + fichas situacionais)
-  const OOGWAY_QUOTAS = {
-    "Musculação": { inf: 3, sup: 3, corr: 1 },
-    "Corrida":    { inf: 2, sup: 2, corr: 2 },
-    "Futebol":    { inf: 2, sup: 2, corr: 1 },
-    "Kung Fu":    { inf: 2, sup: 2, corr: 1 }
-  };
-  const OOGWAY_MAX_DIAS_ATIVOS = 6;
-  // Desafios (aba Desafios): janelas de preparação em dias e metas semanais por fase da corrida
-  const OOGWAY_JANELA_CORRIDA = 90, OOGWAY_JANELA_KUNGFU = 270;
-  const OOGWAY_FASES_CORRIDA = {
-    base:       { nome: 'Base',            inf: 2, sup: 2, corr: 2 },
-    pico:       { nome: 'Pico',            inf: 2, sup: 1, corr: 3 },
-    afinamento: { nome: 'Afinamento',      inf: 1, sup: 2, corr: 2 },
-    prova:      { nome: 'Semana da prova', inf: 0, sup: 1, corr: 2 }
-  };
-  const OOGWAY_ROTINA_PADRAO = [{ diaNum: 3, turno: 'Noite', ficha: 'Futebol Treino', tipo: 'fixo' }];   // usado só se a aba Rotina não existir
-  const OOGWAY_ALTO = ['inf', 'fut', 'kf', 'corr_int', 'fb'];
   let ultimasExecFichas = null;                                         // { "nome da ficha em minúsculas": "AAAA-MM-DD" }
 
 
@@ -3834,8 +3815,6 @@
       const qtdSeries = MODOS_UNICOS.includes(ex.modoInput) ? 1 : extrairMetaSeries(ex.seriesReps);
       const metaTexto = extrairMetaRepsOuTempo(ex.seriesReps);
       const segIso = extrairSegundosIsometria(ex.seriesReps);
-      const midia = resolverUrlMidia(ex.linkYoutube);
-      const temMidia = midia.tipo !== "nenhum";
 
       let htmlInputBody = "";
 
@@ -3926,7 +3905,7 @@
           <div class="ex-toolbar">
             <span class="ex-history-badge">🏆 PR: ${ex.recordePessoal || 0} ${ex.unidadePadrao}${ex.ultimaObsSeries ? ` • Última: ${ex.ultimaObsSeries}` : ''}</span>
             <div style="display:flex; gap:6px;">
-              ${(ex.comoFazer || temMidia) ? `<button class="btn-icon-small" onclick="alternarDrawerSimples('drawer-info-${idx}')">${ic('guide', 'ic-s')} Guia</button>` : ''}
+              <button class="btn-icon-small" onclick="alternarDrawerSimples('drawer-info-${idx}')">${ic('guide', 'ic-s')} Guia</button>
               <button class="btn-icon-small" onclick="verGrafico(${jsTexto(ex.exercicio)}, ${jsTexto(detalhes.modalidade || '')})">${ic('chart', 'ic-s')} Evolução</button>
             </div>
           </div>
@@ -3973,8 +3952,7 @@
           ${modoSimples ? '' : `<div id="drawer-info-${idx}" class="ex-info-drawer">
             ${ex.focoMuscular ? `<div style="margin-bottom:4px;"><b>Foco muscular:</b> ${ex.focoMuscular}</div>` : ''}
             ${ex.comoFazer ? `<div><b>Execução:</b> ${ex.comoFazer}</div>` : ''}
-            ${midia.tipo === 'gif' ? `<div class="ex-gif-container"><img src="${midia.url}" class="ex-gif-img" loading="lazy" alt="${ex.exercicio}"></div>` : ''}
-            ${midia.tipo === 'link' ? `<div style="margin-top:6px;"><a href="${midia.url}" target="_blank" style="color:var(--primary); font-weight:bold;">${ic('play', 'ic-s')} Ver demonstração</a></div>` : ''}
+            <div id="guia-video-${idx}">${htmlVideoGuia(idx, ex)}</div>
           </div>`}
 
           ${htmlInputBody}
@@ -4001,6 +3979,87 @@
 
     atualizarProgressoTreinoUI();
     document.getElementById('modal-execucao').style.display = 'flex';
+  }
+
+  // ------------------------------------------------ v8.7: vídeo do exercício, dentro do Guia
+  /**
+   * Vídeo do Guia: o que já está salvo (ver e trocar) ou o botão para adicionar.
+   * @param {number} idx Posição do exercício no treino.
+   * @param {Object} ex Exercício da ficha.
+   * @returns {string} HTML.
+   */
+  function htmlVideoGuia(idx, ex) {
+    const midia = resolverUrlMidia(ex.linkYoutube);
+    if (midia.tipo === 'nenhum') return `
+      <div class="guia-video"><button type="button" class="btn-action" onclick="editarVideoGuia(${idx})">${ic('add', 'ic-s')} Adicionar vídeo</button></div>`;
+    const url = escaparHtmlRel(midia.url);
+    return `
+      ${midia.tipo === 'gif' ? `<div class="ex-gif-container"><img src="${url}" class="ex-gif-img" loading="lazy" alt="${escaparHtmlRel(ex.exercicio)}"></div>` : ''}
+      <div class="guia-video">
+        <a class="btn-action" href="${url}" target="_blank" rel="noopener">${ic('play', 'ic-s')} ${midia.tipo === 'gif' ? 'Abrir imagem' : 'Ver vídeo'}</a>
+        <button type="button" class="btn-action btn-ic" onclick="editarVideoGuia(${idx})" title="Trocar o link" aria-label="Trocar o link do vídeo">${ic('edit')}</button>
+      </div>`;
+  }
+
+  /**
+   * Abre o campo do link no próprio Guia, sem sair do treino (o cronômetro do descanso continua).
+   * @param {number} idx Posição do exercício no treino.
+   */
+  function editarVideoGuia(idx) {
+    const ex = detalhesTreinoAtual && detalhesTreinoAtual.exercicios[idx], box = document.getElementById(`guia-video-${idx}`);
+    if (!ex || !box) return;
+    box.innerHTML = `
+      <label class="clinical-label" for="guia-link-${idx}">Link do vídeo</label>
+      <input type="url" inputmode="url" id="guia-link-${idx}" class="input-carga" maxlength="500" autocomplete="off" value="${escaparHtmlRel(ex.linkYoutube || '')}" placeholder="Cole o link do YouTube" onkeydown="if (event.key === 'Enter') { event.preventDefault(); salvarVideoGuia(${idx}); }">
+      <div class="guia-video">
+        <button type="button" class="btn-action" onclick="fecharVideoGuia(${idx})">Cancelar</button>
+        <button type="button" class="btn-action guia-video-salvar" id="guia-salvar-${idx}" onclick="salvarVideoGuia(${idx})">${ic('check', 'ic-s')} Salvar</button>
+      </div>`;
+    const campo = document.getElementById(`guia-link-${idx}`);
+    campo.focus(); campo.select();
+  }
+
+  /**
+   * Volta o Guia ao normal, com o vídeo que está salvo.
+   * @param {number} idx Posição do exercício no treino.
+   */
+  function fecharVideoGuia(idx) {
+    const ex = detalhesTreinoAtual && detalhesTreinoAtual.exercicios[idx], box = document.getElementById(`guia-video-${idx}`);
+    if (ex && box) box.innerHTML = htmlVideoGuia(idx, ex);
+  }
+
+  /**
+   * Grava o link no exercício (vale para todas as fichas) e atualiza o que já está na memória do app.
+   * Não redesenha o treino: séries marcadas, campos e cronômetro ficam como estão.
+   * @param {number} idx Posição do exercício no treino.
+   */
+  function salvarVideoGuia(idx) {
+    const ex = detalhesTreinoAtual && detalhesTreinoAtual.exercicios[idx], campo = document.getElementById(`guia-link-${idx}`);
+    const btn = document.getElementById(`guia-salvar-${idx}`);
+    if (!ex || !campo || btn.disabled) return;
+    const link = campo.value.trim();
+    if (link === (ex.linkYoutube || '')) { fecharVideoGuia(idx); return; }
+    if (link && !/[^\s.]+\.[^\s.]{2,}/.test(link)) { mostrarToast('Cole o link completo do vídeo.', 'warning'); campo.focus(); return; }
+    const nome = ex.exercicio;
+    btn.disabled = true; btn.textContent = 'Salvando…';
+    const falhou = msg => {
+      mostrarToast(msg, 'error');
+      if (btn.isConnected) { btn.disabled = false; btn.innerHTML = `${ic('check', 'ic-s')} Salvar`; }
+    };
+    gsChamar('salvarVideoExercicioApp', nome, link).then(r => {
+      if (!r || !r.sucesso) { falhou((r && r.mensagem) || 'Não consegui salvar o vídeo.'); return; }
+      const aplicar = lista => (lista || []).forEach(e => { if (e.exercicio === nome) e.linkYoutube = r.link; });
+      Object.keys(detalhesCache).forEach(k => aplicar(detalhesCache[k].exercicios));
+      bibliotecaGlobal.forEach(f => aplicar(f.exercicios));
+      catalogoExerciciosCache = null;                       // a lista de exercícios recarrega quando for aberta
+      if (detalhesTreinoAtual) {
+        aplicar(detalhesTreinoAtual.exercicios);
+        // a ordem pode ter mudado enquanto salvava: acha o exercício pelo nome
+        detalhesTreinoAtual.exercicios.forEach((e, i) => { if (e.exercicio === nome) fecharVideoGuia(i); });
+        agendarRascunho();
+      }
+      mostrarToast(r.mensagem, 'success');
+    }).catch(e => falhou('Não consegui salvar o vídeo: ' + (e.message || e)));
   }
 
   // ------------------------------------------------ v6.2: pós-aula (sessão + exercícios opcionais)

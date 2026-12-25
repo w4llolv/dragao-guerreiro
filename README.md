@@ -19,6 +19,7 @@ Abra a página acima no celular:
 | Caminho | Para que serve |
 |---|---|
 | `apps-script/` | Código do app, igual ao do projeto no Apps Script (`.gs`, `Index`, `Estilo`, `Scripts`, `GooglePicker`). |
+| `IDENTIDADE.md` | Guia de identidade dos apps (cores, textos, ícones, botões, menu, Sobre). Vale para todos; o Dragão é a referência. |
 | `CHANGELOG.md` | Novidades: o que mudou em cada versão (é o que abre no menu ⋮ do app). |
 | `versao.json` | Versão mostrada na página de abertura. |
 | `index.html` | Página de abertura com o botão "Abrir aplicativo" (link do Web App do Apps Script). |

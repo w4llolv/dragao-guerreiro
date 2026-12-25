@@ -169,6 +169,11 @@ function oogDiasPlano_(ss, plano) {
  * @returns {{sucesso: boolean, hoje?: string, segHoje?: string, rotuloFase?: string, opcoes?: Object[], plano?: ?Object, revisao?: Object, mensagem?: string}}
  */
 function getOogwayPainel() {
+  return datComMemoria_(() => memOogwayPainel_());
+}
+
+/** Corpo de getOogwayPainel: roda dentro de datComMemoria_ (v8.7). */
+function memOogwayPainel_() {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const hoje = fechIsoHoje_();

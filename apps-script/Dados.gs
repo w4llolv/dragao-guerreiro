@@ -16,6 +16,23 @@
 // ---------------------------------------------------------------------------------------
 // Leitura
 // ---------------------------------------------------------------------------------------
+/** v8.7: abas já lidas nesta consulta (nome da aba → linhas); null fora de datComMemoria_. */
+let DAT_MEMORIA_ = null;
+
+/**
+ * v8.7: roda uma consulta lendo cada aba uma vez só. Enquanto ela roda, datLer_ guarda as linhas em memória.
+ * Só para consultas: função que grava na planilha não deve rodar aqui dentro, para nunca ler dado velho.
+ * Consultas aninhadas aproveitam a mesma memória; no fim, tudo é descartado.
+ * @param {function(): *} consulta Função a rodar.
+ * @returns {*} O que a consulta devolver.
+ */
+function datComMemoria_(consulta) {
+  if (DAT_MEMORIA_) return consulta();
+  DAT_MEMORIA_ = {};
+  try { return consulta(); }
+  finally { DAT_MEMORIA_ = null; }
+}
+
 /**
  * Lê uma aba inteira, sem o cabeçalho e sem as linhas com a primeira coluna vazia.
  * @param {Spreadsheet} ss Planilha.
@@ -23,8 +40,11 @@
  * @returns {Array<Array<*>>} Linhas de dados (vazio se a aba não existir).
  */
 function datLer_(ss, nome) {
+  if (DAT_MEMORIA_ && DAT_MEMORIA_[nome]) return DAT_MEMORIA_[nome].map(r => r.slice());   // cópia: quem chama pode alterar
   const aba = obterAba_(ss, nome);
-  return aba ? aba.getDataRange().getValues().slice(1).filter(r => r[0] !== "" && r[0] !== null) : [];
+  const linhas = aba ? aba.getDataRange().getValues().slice(1).filter(r => r[0] !== "" && r[0] !== null) : [];
+  if (DAT_MEMORIA_) DAT_MEMORIA_[nome] = linhas.map(r => r.slice());
+  return linhas;
 }
 
 /**

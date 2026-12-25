@@ -585,15 +585,6 @@
     cursor: not-allowed;
   }
 
-  .btn-limpar {
-    border-color: var(--danger);
-    color: var(--danger);
-  }
-
-  .btn-limpar:hover {
-    background-color: var(--danger);
-    color: #fff;
-  }
 
   .chip-treino {
     background-color: var(--card-bg);
@@ -1067,39 +1058,7 @@
   }
 
   /* Gaveta Opcional do Modo Exame Kung Fu (Item 4) */
-  .kf-exam-drawer {
-    background: rgba(241, 196, 15, 0.06);
-    border: 1px dashed rgba(241, 196, 15, 0.5);
-    border-radius: 8px;
-    margin-top: 10px;
-    overflow: hidden;
-  }
 
-  .kf-exam-summary {
-    padding: 10px 12px;
-    font-size: 0.84em;
-    font-weight: bold;
-    color: var(--gold);
-    cursor: pointer;
-    user-select: none;
-    list-style: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .kf-exam-summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .kf-exam-body {
-    padding: 10px 12px 12px 12px;
-    border-top: 1px solid rgba(241, 196, 15, 0.2);
-    background: #0b0c10;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
 
   /* Modais */
   .modal-overlay {
@@ -1837,57 +1796,6 @@
     display: none;
   }
 
-  .challenge-feature,
-  .challenge-next {
-    border-radius: var(--radius-card);
-    padding: 14px 16px;
-    background: var(--card-bg);
-  }
-
-  .challenge-feature {
-    border: 1px solid rgba(216, 180, 90, .65);
-    background: linear-gradient(130deg, rgba(216, 180, 90, .16), var(--card-bg) 72%);
-  }
-
-  .challenge-feature .eyebrow {
-    color: var(--gold);
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .1em;
-  }
-
-  .challenge-feature h3 {
-    margin: 7px 0 4px;
-    color: #fff;
-    font-size: 1.08rem;
-  }
-
-  .challenge-countdown {
-    color: var(--gold);
-    font-size: 1.35rem;
-    font-weight: 800;
-  }
-
-  .challenge-next {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    border: 1px solid rgba(255, 255, 255, .07);
-  }
-
-  .challenge-next strong {
-    color: var(--text);
-  }
-
-  .challenge-next small {
-    color: var(--text-muted);
-  }
-
-  .challenge-more {
-    align-self: center;
-    white-space: nowrap;
-  }
 
   .weekly-planning {
     margin-top: 14px;
@@ -1939,17 +1847,6 @@
     transform: rotate(180deg);
   }
 
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
 
   .tab-nav-btn.active {
     background: rgba(216, 180, 90, .13);
@@ -2013,35 +1910,9 @@
     margin: 0 0 16px;
   }
 
-  .challenge-feature,
-  .challenge-next {
-    border-radius: var(--radius-card);
-  }
-
-  .challenge-feature {
-    padding: 16px 18px;
-  }
-
-  .challenge-next {
-    padding: 14px 16px;
-  }
-
-  .challenge-more {
-    align-self: center;
-  }
 
   /* v7.9: desafio tocável abre o plano dele */
-  .challenge-tocavel { cursor: pointer; }
-  .challenge-ver-plano { display: flex; width: max-content; align-items: center; gap: 4px; margin-top: 8px; font-size: .74rem; font-weight: 700; color: var(--primary); }
 
-  .challenge-next-item {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding-top: 7px;
-    margin-top: 2px;
-    border-top: 1px solid rgba(255, 255, 255, .07);
-  }
 
   .challenge-complete-btn {
     white-space: nowrap;
@@ -2062,9 +1933,6 @@
       gap: 8px;
     }
 
-    .challenge-more {
-      width: 100%;
-    }
   }
 
   @media not all { /* v6.3: era (min-width: 901px) — layout horizontal do PC desligado */
@@ -2093,13 +1961,6 @@
       gap: 8px;
     }
 
-    .challenge-feature {
-      padding: 16px;
-    }
-
-    .challenge-more {
-      width: 100%;
-    }
 
     .weekly-planning {
       margin-top: 12px;
@@ -2404,12 +2265,6 @@
     margin: 0;
   }
 
-  .hall-section-kicker {
-    color: var(--gold, #D8B45A);
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .12em;
-  }
 
   .hall-next-challenge {
     position: relative;
@@ -2529,26 +2384,6 @@
     font-size: .74rem;
   }
 
-  .hall-upcoming-countdown {
-    color: var(--gold);
-    font-size: .72rem;
-    white-space: nowrap;
-  }
-
-  .hall-upcoming-challenge.is-overdue .hall-upcoming-countdown {
-    color: var(--danger);
-  }
-
-  .hall-quick-complete {
-    width: 30px;
-    height: 30px;
-    flex: 0 0 30px;
-    border-radius: 50%;
-    border: 1px solid rgba(99, 198, 154, .4);
-    color: var(--success);
-    background: rgba(99, 198, 154, .08);
-    cursor: pointer;
-  }
 
   .hall-expand-btn {
     display: block;
@@ -2855,10 +2690,6 @@
       align-items: flex-start;
     }
 
-    .hall-upcoming-countdown {
-      white-space: normal;
-      text-align: right;
-    }
   }
 
   @media (max-width:390px) {
@@ -3317,18 +3148,6 @@
       text-overflow: ellipsis;
     }
 
-    .catalog-category-count {
-      white-space: nowrap;
-      flex: 0 0 auto;
-      font-size: .78em;
-      color: var(--text-muted);
-    }
-
-    .catalog-category-action {
-      white-space: nowrap;
-      font-size: .68rem;
-      color: var(--primary);
-    }
 
     .catalog-card-header {
       display: grid;
@@ -3364,13 +3183,6 @@
       font-size: .66rem;
     }
 
-    .catalog-category-count {
-      font-size: .72em;
-    }
-
-    .catalog-category-action {
-      font-size: .60rem;
-    }
 
     .catalog-card-header {
       gap: 5px;
@@ -3594,98 +3406,7 @@
   }
 
   /* Ajustes responsivos — Kung Fu, Biblioteca e destaque de carga máxima */
-  .kf-exam-metric-card {
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
-    background: #14181f;
-    padding: 9px 10px;
-    border-radius: 7px;
-    border: 1px solid #2b3542;
-  }
 
-  .kf-exam-card-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 7px;
-    min-width: 0;
-  }
-
-  .kf-exam-card-title {
-    flex: 1 1 auto;
-    min-width: 0;
-    color: #fff;
-    font-size: .86em;
-    font-weight: 700;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-  }
-
-  .kf-exam-card-title span {
-    overflow-wrap: anywhere;
-  }
-
-  .kf-exam-card-actions {
-    display: flex;
-    flex: 0 1 auto;
-    justify-content: flex-end;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 5px;
-    min-width: 0;
-  }
-
-  .kf-exam-card-actions>button,
-  .kf-exam-card-head>button {
-    flex: 0 0 auto;
-    min-height: 34px;
-    white-space: normal;
-    line-height: 1.15;
-  }
-
-  .kf-exam-input-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .kf-exam-input-row .input-carga {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-
-  .kf-exam-input-row>span {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-
-  .victory-stat-max-load {
-    border: 2px solid var(--gold) !important;
-    background: linear-gradient(145deg, rgba(241, 196, 15, .19), rgba(11, 12, 16, .98)) !important;
-    box-shadow: 0 0 0 1px rgba(241, 196, 15, .12), 0 5px 16px rgba(0, 0, 0, .22);
-    position: relative;
-  }
-
-  .victory-stat-max-load::before {
-    content: "🏋️ DESTAQUE";
-    display: block;
-    color: var(--gold);
-    font-size: .62rem;
-    font-weight: 900;
-    letter-spacing: .08em;
-    margin-bottom: 5px;
-  }
-
-  .victory-stat-max-load .victory-stat-max-load-value {
-    color: var(--gold) !important;
-    font-size: clamp(1.25rem, 4vw, 1.65rem);
-    text-shadow: 0 0 12px rgba(241, 196, 15, .18);
-  }
 
   .pergaminhos-container,
   #view-pergaminhos,
@@ -3794,69 +3515,9 @@
       overflow-wrap: anywhere;
     }
 
-    .kf-exam-body {
-      padding: 9px;
-      gap: 9px;
-    }
 
-    .kf-exam-summary {
-      align-items: flex-start;
-      gap: 8px;
-      padding: 10px;
-      line-height: 1.3;
-    }
-
-    .kf-exam-summary>span:first-child {
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
-    .kf-exam-summary>span:last-child {
-      flex: 0 0 auto;
-    }
-
-    .kf-exam-card-head {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 7px;
-    }
-
-    .kf-exam-card-actions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      width: 100%;
-    }
-
-    .kf-exam-card-actions>button,
-    .kf-exam-card-head>button {
-      width: 100%;
-      min-width: 0;
-      min-height: 38px;
-      padding: 7px 6px;
-      font-size: .76rem;
-      text-align: center;
-    }
-
-    .kf-exam-input-row {
-      align-items: stretch;
-    }
-
-    .kf-exam-input-row .input-carga {
-      font-size: .9rem;
-    }
-
-    .kf-exam-metric-card {
-      padding: 9px;
-    }
   }
 
-  @media (max-width: 380px) {
-
-    .kf-exam-card-actions {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
 
   @media all { /* v6.3: era (max-width: 640px) — o PC usa a mesma visão do celular */
     .modal-overlay {
@@ -4060,8 +3721,6 @@
   .ex-acoes button:disabled { opacity: 0.35; }
   .ex-tag-troca { font-size: 0.7em; color: var(--primary); border: 1px solid var(--primary); padding: 1px 6px; border-radius: 4px; }
   .btn-add-ex { display: block; width: 100%; min-height: 52px; margin: 12px 0; border-radius: 10px; border: 2px dashed var(--primary); background: transparent; color: var(--primary); font-weight: bold; font-size: 1em; cursor: pointer; }
-  .m-data-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 0.85em; color: var(--text-muted); }
-  .m-data-row input[type=date] { min-height: 44px; font-size: 16px; padding: 0 8px; border-radius: 8px; border: 1px solid #444; background: #0b0c10; color: #fff; }
   .troca-lista { max-height: 44vh; overflow-y: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
   .troca-grupo { font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold); margin: 10px 2px 4px; font-weight: bold; }
   .troca-item { display: block; width: 100%; text-align: left; min-height: 56px; margin-bottom: 6px; padding: 8px 12px; border-radius: 10px; border: 1px solid #3a3f47; background: rgba(255,255,255,0.04); color: inherit; cursor: pointer; }
@@ -4107,9 +3766,6 @@
   .desafio-form .clinical-label { margin-top: 6px; }
   .desafio-form textarea.input-carga { resize: vertical; font-family: inherit; }
   .btn-novo-desafio { background-color: var(--primary); color: #000; min-height: 44px; padding: 8px 12px; font-size: 0.85em; white-space: nowrap; }
-  .hall-challenge-admin { display: flex; gap: 6px; margin-top: 8px; }
-  .hall-challenge-admin button { flex: 1; min-height: 40px; font-size: 0.8em; background: transparent; border: 1px solid #39414d; color: var(--text-muted); border-radius: 8px; }
-  .hall-challenge-admin button:hover { color: #fff; border-color: var(--primary); }
   .btn-desfazer-registro { color: var(--danger, #e05a5a) !important; }
   .ex-acoes .btn-remover-ex { border-color: #7a3b3b; color: #e59b9b; }
   .resumo-fora { margin-top: 6px; font-size: 0.8em; color: var(--text-muted); }
@@ -4118,10 +3774,6 @@
   .catalog-filter-bar { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0; z-index: 6;
     padding: 8px 0; background: rgba(11,12,16,0.94); backdrop-filter: blur(6px); }
   .catalog-filter-bar #catalogo-busca { width: 100%; min-width: 0; }
-  .catalog-filter-row { display: flex; gap: 8px; align-items: center; }
-  .catalog-filter-row #catalogo-filtro-cat { flex: 1 1 auto; min-width: 0; }
-  .btn-compacto { flex: 0 0 auto; width: auto; padding: 8px 10px; font-size: 0.82em; white-space: nowrap;
-    min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 
   /* v3.1.2: cada ficha abre e fecha sozinha */
   .catalog-card { cursor: pointer; }
@@ -4746,7 +4398,6 @@
     justify-content: center;
     gap: 6px;
   }
-  .btn-so-icone { padding: 8px; }
 
   .btn-icon-small {
     min-height: 44px;
@@ -4767,7 +4418,7 @@
   }
   .btn-del-chip .ic { width: 15px; height: 15px; }
 
-  select.select-foco, .input-carga, .m-data-row input { min-height: 46px; }
+  select.select-foco, .input-carga { min-height: 46px; }
   .select-foco { border-radius: var(--r-botao); border-color: var(--borda-sutil); color: var(--text); }
 
   .nav-controls .btn-action.btn-ic { min-width: 48px; }
@@ -4856,6 +4507,13 @@
     .exec-footer { margin: 14px -14px -14px; }
   }
 
+  /* ---------- v8.7: vídeo do exercício, no Guia ---------- */
+  .ex-info-drawer .clinical-label { display: block; margin: 12px 0 6px; }
+  .guia-video { display: flex; gap: 8px; margin-top: 10px; }
+  .guia-video .btn-action { flex: 1; font-size: 1.05em; text-decoration: none; }
+  .guia-video .btn-action.btn-ic { flex: 0 0 48px; }
+  .guia-video .guia-video-salvar { border-color: var(--primary); color: var(--primary); }
+
   /* ---------- Biblioteca: chips, barra e cabeçalho de resultados ---------- */
   .catalog-chipbar {
     display: flex;
@@ -4918,7 +4576,6 @@
     background-color: rgba(216, 180, 90, .14);
   }
   .catalog-filter-bar { flex-wrap: nowrap; flex-direction: column; }
-  .catalog-filter-row { display: none; }           /* layout antigo aposentado */
   .catalog-filter-bar .chip-select { flex: 0 0 auto; }
 
   .catalog-toolbar {
@@ -5006,7 +4663,6 @@
   .hall-upcoming-main strong { font-size: 0.92em; line-height: 1.3; }
   .hall-acoes-btn { margin-right: -6px; }
   .hall-next-countdown { margin-top: 12px; }
-  .hall-section-kicker { display: none; }
 
   /* Folha de ações do desafio */
   .sheet-card { max-width: 420px; }
@@ -5284,7 +4940,6 @@
   section.secao-rec.hall-section { border: 0; background: transparent; overflow: visible; }      /* no Hall a seção mantém o visual dela */
   section.secao-rec .secao-rec-corpo { padding: 0; }
   section.secao-rec.aberta .secao-rec-corpo { display: flex; }
-  .secao-rec-btn { flex-shrink: 0; }
   .oog-modal-card { max-width: 520px; }
   .oog-corpo { max-height: 70vh; overflow-y: auto; }
   .oog-plano { padding: 12px; border: 1px solid rgba(216, 180, 90, .35); border-radius: 12px; background: rgba(241, 196, 15, .06); margin-bottom: 12px; }
@@ -5387,7 +5042,6 @@
   #mobile-today-fase { margin-top: 4px; display: block; }
   .today-porque { font-size: .72em; color: var(--text-muted); line-height: 1.35; margin-top: 3px; font-style: italic; }   /* v7.2 */
   .catalog-badge-fase { border-color: rgba(216, 180, 90, .35); color: var(--gold); }
-  .fase-agora { font-size: .72em; font-weight: 700; color: var(--success); border: 1px solid rgba(46, 204, 113, .5); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
   .aj-recesso-novo { margin-top: 12px; }
   .aj-recesso-datas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
@@ -5569,11 +5223,6 @@
     background: radial-gradient(ellipse at 50% 38%, rgba(216, 180, 90, .2), rgba(216, 180, 90, 0) 62%), linear-gradient(180deg, #161c25, #10141b);
   }
   .hoje-cena-svg { width: 100%; max-width: 300px; height: 100%; display: block; }
-  .hoje-destaque {
-    position: absolute; left: 10px; bottom: 8px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    padding: 3px 9px; border-radius: 999px; font-size: .7em; font-weight: 700; color: var(--gold);
-    background: rgba(17, 21, 28, .82); border: 1px solid rgba(216, 180, 90, .35);
-  }
   .hoje-info { padding: 12px 14px 14px; }
   .hoje-nome { font-size: 1.08em; font-weight: 800; color: #fff; line-height: 1.3; }
   .hoje-meta { margin-top: 3px; font-size: .78em; color: var(--text-muted); line-height: 1.4; }

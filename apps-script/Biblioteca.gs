@@ -6,7 +6,7 @@
  * Fichas, Ficha_Exercícios, Exercícios e Modalidades, aplicando a prescrição da fase
  * (Fases.gs) e o termômetro de pernas. Também classifica cada exercício no modo de
  * registro certo (carga × reps, nível × reps, tempo, distância, sessão), monta a ficha
- * de execução (getDetalhesTreino), o catálogo de troca e o histórico de cargas.
+ * de execução (getDetalhesTreino) e o catálogo de troca.
  */
 
 /**
@@ -250,6 +250,11 @@ function inferirPerfisTreino_(treino) {
  *   categoria = nome original da modalidade (regras); categoriaNome = nome mostrado (v8.1); papeis = papéis da ficha (FASE_PAPEIS).
  */
 function getBibliotecaTreinos() {
+  return datComMemoria_(() => memBibliotecaTreinos_());
+}
+
+/** Corpo de getBibliotecaTreinos: roda dentro de datComMemoria_ (v8.7). */
+function memBibliotecaTreinos_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const bruto = bibliotecaDasFichas_(ss);
   bruto.forEach(treino => {
@@ -482,6 +487,11 @@ function fichaPorApelido_(ss, nomeTreino, biblioteca) {
  *   fatorVolume, musculos, cargaAnterior, ultimoValorNum, ultimaObsSeries, recordePessoal}.
  */
 function getDetalhesTreino(nomeTreino, fichaOverride) {
+  return datComMemoria_(() => memDetalhesTreino_(nomeTreino, fichaOverride));
+}
+
+/** Corpo de getDetalhesTreino: roda dentro de datComMemoria_ (v8.7). */
+function memDetalhesTreino_(nomeTreino, fichaOverride) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const biblioteca = getBibliotecaTreinos();
   const nomeLimpo = limparPrefixoTreino(nomeTreino);
@@ -677,6 +687,11 @@ const EXCLUI_TROCA_ = /corrida|esteira|bike|caminhada|ciclismo|futebol|kung ?fu|
  *   equipamento: string, alternativaA: string, casa: boolean, seriesReps: string, usadoEm: string[]}>} Em ordem alfabética.
  */
 function getCatalogoTroca() {
+  return datComMemoria_(() => memCatalogoTroca_());
+}
+
+/** Corpo de getCatalogoTroca: roda dentro de datComMemoria_ (v8.7). */
+function memCatalogoTroca_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const guia = obterMapaGuiaExercicios(ss);
   const mapa = {};
@@ -743,65 +758,17 @@ function getExercicioParaTroca(nomeTreino, nomeExercicio, seriesRepsSugerido, do
 }
 
 /**
- * Histórico de um exercício para o gráfico de evolução, juntando sinônimos e, se pedido,
- * filtrando pelo contexto (academia, Kung Fu...).
- * @param {string} nomeExercicio Nome do exercício.
- * @param {string} modalidadeFiltro Contexto ("" = todos).
- * @returns {Array<{data: string, cargaNum: number, cargaBruta: string, detalheSeries: string}>} Em ordem cronológica.
- */
-function getHistoricoCargas(nomeExercicio, modalidadeFiltro) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const dados = obterLinhasProgresso_(ss);
-  if (!dados) return [];
-
-  const tz = Session.getScriptTimeZone();
-  const sinonimos = obterSinonimosExercicio(nomeExercicio).map(s => s.toLowerCase());
-  const nomeLimpoAlvo = limparPrefixoTreino(nomeExercicio).toLowerCase();
-  if (!sinonimos.includes(nomeLimpoAlvo)) sinonimos.push(nomeLimpoAlvo);
-
-  const mapaCategorias = obterMapaCategoriasTreinos_();
-  const modalidadeAlvo = modalidadeFiltro
-    ? obterChaveModalidade_(modalidadeFiltro, "", mapaCategorias) || normalizarChaveModalidade_(modalidadeFiltro)
-    : "";
-
-  const resultado = [];
-
-  for (let i = 1; i < dados.length; i++) {
-    const nomeTreinoRaw = String(dados[i][1] || "").trim();
-    const tr = limparPrefixoTreino(nomeTreinoRaw).toLowerCase();
-    const modalidadeLinha = obterChaveModalidade_(nomeTreinoRaw, "", mapaCategorias);
-    if (modalidadeAlvo && modalidadeLinha !== modalidadeAlvo) continue;
-
-    const ex = String(dados[i][2] || "").trim().toLowerCase();
-    const unidade = String(dados[i][4] || "").trim();
-
-    if (sinonimos.includes(ex) || (sinonimos.includes(tr) && unidade.toLowerCase() !== "sessão")) {
-      const dataVal = dados[i][0];
-      const dataFmt = (dataVal instanceof Date)
-        ? Utilities.formatDate(dataVal, tz, "dd/MM")
-        : String(dataVal).substring(5, 10).split('-').reverse().join('/');
-
-      const valNum = parseFloat(String(dados[i][3] || "0").replace(',', '.')) || 0;
-      const obs = String(dados[i][5] || "").trim();
-
-      resultado.push({
-        data: dataFmt,
-        cargaNum: valNum,
-        cargaBruta: `${valNum} ${unidade}`,
-        detalheSeries: obs
-      });
-    }
-  }
-  return resultado;
-}
-
-/**
  * Catálogo para a tela de exercícios: todos os exercícios (inclusive fora de ficha), com guia,
  * fichas em que aparecem e status.
  * @returns {{sucesso: boolean, exercicios?: Object[], resumo?: Object, erro?: string}}
  *   Cada exercício: {id, exercicio, focoMuscular, comoFazer, linkMidia, equipamento, grupo, prescricao, alternativaA, fichas[], status, noGuia}.
  */
 function getCatalogoExercicios() {
+  return datComMemoria_(() => memCatalogoExercicios_());
+}
+
+/** Corpo de getCatalogoExercicios: roda dentro de datComMemoria_ (v8.7). */
+function memCatalogoExercicios_() {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const guia = obterMapaGuiaExercicios(ss);

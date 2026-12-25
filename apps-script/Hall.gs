@@ -202,7 +202,6 @@ function marcarDesafioConcluido(rowIndex, dataConclusaoIso, observacoes) {
  * v3.4 — DESAFIOS: criar, editar e excluir pelo app
  * ============================================================================
  */
-const DESAFIO_TIPOS = ["Futebol", "Corrida", "Kung Fu", "Outros"];
 
 /**
  * Posição (1-based) das colunas da aba Desafios pelo cabeçalho, tolerante a variações de nome.
@@ -467,6 +466,11 @@ function classificarSessaoHall_(nomeTreino, mapaCategorias) {
  *   totalKm?: number, diasAtivos?: number, resumoMensal?: Object[], erro?: string}}
  */
 function getDadosConquistas(mes, ano, bibliotecaOpcional) {
+  return datComMemoria_(() => memDadosConquistas_(mes, ano, bibliotecaOpcional));
+}
+
+/** Corpo de getDadosConquistas: roda dentro de datComMemoria_ (v8.7). */
+function memDadosConquistas_(mes, ano, bibliotecaOpcional) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const tz = Session.getScriptTimeZone();
