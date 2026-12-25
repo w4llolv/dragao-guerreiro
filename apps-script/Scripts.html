@@ -110,17 +110,17 @@
     painel.open = false;
   }
 
-  /** Seleciona o mês e o ano atuais nos filtros de período das conquistas do Hall. */
+  /** Monta os anos do filtro (de 2026, o primeiro ano do histórico, até o atual) e seleciona o mês e o ano de hoje no Hall. */
   function inicializarSelectMesAnoTrofeus() {
     const hoje = new Date();
     const selMes = document.getElementById('trofeu-mes');
     const selAno = document.getElementById('trofeu-ano');
     if (selMes) selMes.value = String(hoje.getMonth() + 1);
     if (selAno) {
-      const anoAtual = String(hoje.getFullYear());
-      if ([...selAno.options].some(o => o.value === anoAtual)) {
-        selAno.value = anoAtual;
-      }
+      const anoAtual = hoje.getFullYear();
+      selAno.innerHTML = '';
+      for (let a = anoAtual; a >= 2026; a--) selAno.add(new Option(a, a));
+      selAno.value = String(anoAtual);
     }
   }
 
@@ -3983,7 +3983,16 @@
 
   // ------------------------------------------------ v8.7: vídeo do exercício, dentro do Guia
   /**
-   * Vídeo do Guia: o que já está salvo (ver e trocar) ou o botão para adicionar.
+   * v8.8: botão que abre o YouTube já procurando o nome do exercício. Só aparece enquanto não há link salvo.
+   * @param {string} nome Nome do exercício.
+   * @returns {string} HTML.
+   */
+  function htmlBuscarVideo(nome) {
+    return `<a class="btn-action" href="https://www.youtube.com/results?search_query=${encodeURIComponent(nome)}" target="_blank" rel="noopener">${ic('search', 'ic-s')} Buscar vídeo</a>`;
+  }
+
+  /**
+   * Vídeo do Guia: o que já está salvo (ver e trocar) ou os botões para buscar e adicionar.
    * @param {number} idx Posição do exercício no treino.
    * @param {Object} ex Exercício da ficha.
    * @returns {string} HTML.
@@ -3991,7 +4000,10 @@
   function htmlVideoGuia(idx, ex) {
     const midia = resolverUrlMidia(ex.linkYoutube);
     if (midia.tipo === 'nenhum') return `
-      <div class="guia-video"><button type="button" class="btn-action" onclick="editarVideoGuia(${idx})">${ic('add', 'ic-s')} Adicionar vídeo</button></div>`;
+      <div class="guia-video">
+        ${htmlBuscarVideo(ex.exercicio)}
+        <button type="button" class="btn-action" onclick="editarVideoGuia(${idx})">${ic('add', 'ic-s')} Colar link</button>
+      </div>`;
     const url = escaparHtmlRel(midia.url);
     return `
       ${midia.tipo === 'gif' ? `<div class="ex-gif-container"><img src="${url}" class="ex-gif-img" loading="lazy" alt="${escaparHtmlRel(ex.exercicio)}"></div>` : ''}
