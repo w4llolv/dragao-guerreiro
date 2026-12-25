@@ -1,5 +1,10 @@
 # Novidades do Dragão Guerreiro
 
+## 8.8 (25/12/2026)
+- **Buscar vídeo:** no **Guia** de um exercício sem link salvo, o botão abre o YouTube já procurando o nome do exercício. Copie o link, volte e toque em **Colar link** (antes, "Adicionar vídeo"). Com o vídeo salvo, o botão some.
+- **Hall:** a lista de anos acompanha o calendário. O ano novo aparece sozinho.
+- **Planilha:** datas das fases no mesmo formato e metas antigas repetidas removidas da aba Config.
+
 ## 8.7 (25/12/2026)
 - **Vídeo do exercício durante o treino:** no **Guia**, toque em **Adicionar vídeo**, cole o link e salve. Vale para todas as fichas, e o descanso continua contando. Depois, o botão vira **Ver vídeo**, com um lápis para trocar o link.
 - **Guia em todo exercício de série**, mesmo sem instruções cadastradas.
