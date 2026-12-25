@@ -619,3 +619,33 @@ function salvarExercicioApp(d) {
   } catch (e) { console.error(e.stack || e); return { sucesso: false, mensagem: e.message }; }
   finally { lock.releaseLock(); }
 }
+
+/**
+ * v8.7: grava só o link do vídeo de um exercício, a partir do Guia durante o treino.
+ * Aceita o texto que o YouTube compartilha (acha o link no meio) e link sem "https://". Vazio = tira o vídeo.
+ * @param {string} nome Nome do exercício.
+ * @param {string} link Link do vídeo ou GIF.
+ * @returns {{sucesso: boolean, link?: string, mensagem: string}}
+ */
+function salvarVideoExercicioApp(nome, link) {
+  const lock = LockService.getDocumentLock();
+  if (!lock.tryLock(20000)) return { sucesso: false, mensagem: "O sistema está ocupado. Tente de novo em instantes." };
+  try {
+    const texto = String(link || "").trim();
+    let url = "";
+    if (texto) {
+      const achado = texto.match(/https?:\/\/[^\s"'<>`]+/i) || texto.match(/^(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s"'<>`]*$/i);
+      if (!achado) throw new Error("Esse link não parece válido. Copie de novo no YouTube, em Compartilhar.");
+      url = /^https?:/i.test(achado[0]) ? achado[0] : "https://" + achado[0];
+      if (url.length > 500) throw new Error("Link longo demais.");
+    }
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const cat = excLerCatalogo_(ss);
+    const item = excResolver_(cat, excLerApelidos_(ss), nome);
+    if (!item) throw new Error("Este exercício ainda não está no catálogo. Conclua o treino e adicione o vídeo depois.");
+    cat.aba.getRange(item.linha, EXC_COL.midia).setValue(url);
+    SpreadsheetApp.flush();
+    return { sucesso: true, link: url, mensagem: url ? "Vídeo salvo em " + item.nome + "." : "Vídeo removido de " + item.nome + "." };
+  } catch (e) { console.error(e.stack || e); return { sucesso: false, mensagem: e.message }; }
+  finally { lock.releaseLock(); }
+}

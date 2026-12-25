@@ -3,7 +3,7 @@
  * DRAGÃO GUERREIRO — Entrada do Web App e infraestrutura
  * ============================================================================
  * Ponto de entrada do aplicativo (doGet), carregamento inicial (getAppBootstrapData),
- * acesso às abas por nome tolerante (obterAba_), ícone do app, backup da planilha
+ * acesso às abas por nome tolerante (obterAba_), backup da planilha
  * e configuração do seletor de arquivos do Google (GooglePicker.html).
  *
  * Gatilhos: instalarBackupSemanal() cria um gatilho semanal de backup;
@@ -71,47 +71,24 @@ function include(filename) {
 }
 
 /**
- * Ícone do app em Base64 para o favicon e a tela de início.
- * Ordem: cache (6 h) → arquivo "icone_dragao.png" no Drive → SVG de reserva.
- * @returns {string} URI data:image/...;base64,...
- */
-function getIconDataUri() {
-  try {
-    const cache = CacheService.getScriptCache();
-    const cached = cache.get("APP_ICON_URI");
-    if (cached) return cached;
-
-    const files = DriveApp.getFilesByName("icone_dragao.png");
-    if (files.hasNext()) {
-      const file = files.next();
-      const bytes = file.getBlob().getBytes();
-      const uri = "data:image/png;base64," + Utilities.base64Encode(bytes);
-      // O CacheService limita cada valor a ~100 KB. Se o PNG for maior, apenas não usa cache
-      // (antes, a exceção caía no fallback SVG e o ícone real nunca aparecia).
-      try { cache.put("APP_ICON_URI", uri, 21600); } catch (erroCache) { /* sem cache */ }
-      return uri;
-    }
-  } catch (e) {
-    // Continua para o fallback SVG
-  }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#0b0c10"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-size="60">🐉</text></svg>`;
-  return "data:image/svg+xml;base64," + Utilities.base64Encode(svg);
-}
-
-/**
  * Carregamento inicial em uma única chamada: tudo o que a primeira tela precisa.
  * @returns {{hojeIso: string, biblioteca: Object[], semana: Object, lesoes: Object[], desafios: Object[],
  *   config: {metasHall: Object, hallVisao: Object[]}, preferencias: Object, conquistasCacheInicial: Object}}
  *   semana = getDadosSemana(0); conquistasCacheInicial = conquistas do mês atual já calculadas.
  */
 function getAppBootstrapData() {
+  circGarantir_(SpreadsheetApp.getActiveSpreadsheet());   // v8.6: cria os circuitos na primeira abertura (grava: fica fora da memória)
+  return datComMemoria_(memAppBootstrapData_);
+}
+
+/** Corpo de getAppBootstrapData: roda dentro de datComMemoria_ (v8.7). */
+function memAppBootstrapData_() {
   const tz = Session.getScriptTimeZone();
   const agora = new Date();
   const hojeIso = Utilities.formatDate(agora, tz, "yyyy-MM-dd");
   const mesAtual = agora.getMonth() + 1;
   const anoAtual = agora.getFullYear();
 
-  circGarantir_(SpreadsheetApp.getActiveSpreadsheet());   // v8.6: cria os circuitos na primeira abertura
   const biblioteca = getBibliotecaTreinos();
 
   return {

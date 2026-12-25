@@ -132,6 +132,11 @@ function fechCalcular_(ss, seg) {
  * @returns {Object} fechCalcular_ + {sucesso: true}, ou {sucesso: false, mensagem}.
  */
 function getFechamentoSemana(idSemana) {
+  return datComMemoria_(() => memFechamentoSemana_(idSemana));
+}
+
+/** Corpo de getFechamentoSemana: roda dentro de datComMemoria_ (v8.7). */
+function memFechamentoSemana_(idSemana) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const seg = idSemana ? faseSegunda_(faseIso_(idSemana)) : fechSemanaPadrao_();

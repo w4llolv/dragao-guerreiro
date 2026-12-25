@@ -1,7 +1,7 @@
 # Guia de identidade dos apps
 
 Padrão visual e de interface dos aplicativos pessoais (Dragão Guerreiro, Pit Stop, Beri Finanças e os próximos).
-O **Dragão Guerreiro é a referência**: os valores abaixo são os que ele usa hoje (v8.6).
+O **Dragão Guerreiro é a referência**: os valores abaixo são os que ele usa hoje (v8.7).
 
 **Como usar:** antes de criar ou mudar uma tela em qualquer app, leia este arquivo.
 Link direto: https://raw.githubusercontent.com/w4llolv/dragao-guerreiro/main/IDENTIDADE.md
@@ -104,7 +104,11 @@ Ordem do menu ⋮:
 
 Crédito, igual em todos:
 
-> Criado por **Wallace Oliveira**, com o Claude (Anthropic).
+> Criado por **Wallace Oliveira**
+> <br>Desenvolvido pelo Claude (Anthropic)
+
+Em duas linhas, no tamanho normal do texto. Onde couber em uma linha só (ex.: no computador):
+"Criado por Wallace Oliveira - Desenvolvido pelo Claude (Anthropic)".
 
 **Novidades** é o nome do histórico de versões (não "Releases"). Fica no `CHANGELOG.md`: versão mais nova em cima,
 no formato `## 8.6 (24/12/2026)`, com o efeito para quem usa em negrito e sem termo técnico.

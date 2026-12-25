@@ -1,5 +1,12 @@
 # Novidades do Dragão Guerreiro
 
+## 8.7 (25/12/2026)
+- **Vídeo do exercício durante o treino:** no **Guia**, toque em **Adicionar vídeo**, cole o link e salve. Vale para todas as fichas, e o descanso continua contando. Depois, o botão vira **Ver vídeo**, com um lápis para trocar o link.
+- **Guia em todo exercício de série**, mesmo sem instruções cadastradas.
+- **Menos espera:** o app lê a planilha 29 vezes ao abrir, e não mais 66. Fichas, Planejador, troca de semana e lista de exercícios também leem menos.
+- **Sobre:** novo texto de crédito.
+- **Limpeza:** código e estilos que nenhuma tela usava saíram.
+
 ## 8.6 (24/12/2026)
 - **Um botão só no topo:** o menu ⋮ reúne perfil, treino (rotina, metas, corpo em equilíbrio, categorias), ajustes (preferências, backup) e aplicativo (instalar, novidades, sobre).
 - **Circuitos:** Circuito de Flexões (punho, ponta de dedo e pantera) e Circuito de Abdominais (curto, longo e bicicleta).

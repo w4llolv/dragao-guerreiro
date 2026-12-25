@@ -13,6 +13,11 @@
  * @returns {{geradoEm: string, periodoDias: number, inicio: string, episodios: Object[], resumo: Object, carga: Object}}
  */
 function getRelatorioMedico(dias) {
+  return datComMemoria_(() => memRelatorioMedico_(dias));
+}
+
+/** Corpo de getRelatorioMedico: roda dentro de datComMemoria_ (v8.7). */
+function memRelatorioMedico_(dias) {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), tz = Session.getScriptTimeZone();
   const hojeIso = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd");
   const ms = 86400000;

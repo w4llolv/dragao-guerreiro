@@ -6,9 +6,8 @@
   <title>Dragão Guerreiro</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-  <!-- ÍCONE DO APP (uma única chamada ao servidor; antes eram três, com a imagem embutida 3 vezes) -->
-  <? var iconeApp = getIconDataUri(); ?>
-  <link rel="icon" sizes="512x512" href="<?= iconeApp ?>">
+  <!-- Ícone do app: o mesmo da página de abertura (v8.7: antes, uma busca no Drive a cada abertura) -->
+  <link rel="icon" type="image/png" sizes="192x192" href="https://w4llolv.github.io/dragao-guerreiro/icons/icon-192.png">
   <meta name="theme-color" content="#11151c">
 
   <!-- Versão fixa: evita que uma atualização automática do Chart.js quebre os gráficos. -->
@@ -1134,7 +1133,7 @@
         <h3 id="sobre-titulo">Dragão Guerreiro</h3>
         <div class="sobre-versao">versão <?= getVersaoApp() ?></div>
         <p>Seu app pessoal de treinos: planeje a semana, registre academia, corrida e Kung Fu, acompanhe a evolução, as conquistas e as lesões.</p>
-        <p class="sobre-autor">Criado por <b>Wallace Oliveira</b>, com o Claude (Anthropic).</p>
+        <p class="sobre-autor">Criado por <b>Wallace Oliveira</b><br>Desenvolvido pelo Claude (Anthropic)</p>
         <p class="sobre-priv">Seus dados ficam na sua planilha do Google Drive. O app roda no Google Apps Script com a sua conta Google.</p>
       </div>
     </div>

@@ -59,6 +59,11 @@ function salvarRotinaDia(dataIso, novaRotina) {
  *   idSemana = segunda-feira (AAAA-MM-DD); agendaSalva usa a chave "AAAA-MM-DD_Turno" → {t1, t2, status}.
  */
 function getDadosSemana(offsetSemana) {
+  return datComMemoria_(() => memDadosSemana_(offsetSemana));
+}
+
+/** Corpo de getDadosSemana: roda dentro de datComMemoria_ (v8.7). */
+function memDadosSemana_(offsetSemana) {
   const offset = Number(offsetSemana) || 0;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const tz = Session.getScriptTimeZone();
