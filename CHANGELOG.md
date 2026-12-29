@@ -1,5 +1,9 @@
 # Novidades do Dragão Guerreiro
 
+## 8.9.1 (29/12/2026)
+- **A imagem do dia acompanha a musculação:** agachamento nos treinos de pernas, halteres ou barra fixa nos de superiores. Antes era sempre o agachamento.
+- **Última vez em linha própria:** as séries usam a largura toda do cartão. Quando a carga muda entre as séries, cada uma aparece numa coluna, com a carga em cima e as repetições embaixo.
+
 ## 8.9 (29/12/2026)
 - **Tela do treino mais limpa:** o nome do exercício ocupa a primeira linha inteira. Embaixo ficam o recomendado, o recorde e a contagem de séries. A última vez aparece uma vez só, junto das séries.
 - **Menu ⋮ do exercício:** guia e vídeo, evolução, teste de limite, lados diferentes, trocar e tirar do treino. As setas de mover continuam à vista.

@@ -21,11 +21,11 @@
  * Se você colar os HTML de uma versão e este arquivo de outra, as assinaturas
  * vão divergir — isso não é defeito, é o diagnóstico avisando da mistura.
  */
-const DIAG_VERSAO = "v8.9";
+const DIAG_VERSAO = "v8.9.1";
 const DIAG_ASSINATURAS = {
   Index: "d84f398a3a0c649e",
-  Estilo: "c8ac64de73b0b6ca",
-  Scripts: "ccb7bfb7d3f91f66",
+  Estilo: "1a0d645d06e51a40",
+  Scripts: "78e72d9f1b89b32c",
   GooglePicker: "34abded183125506"
 };
 

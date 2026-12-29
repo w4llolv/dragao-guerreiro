@@ -1341,13 +1341,34 @@
     return { cena: 'meditacao', destaque: '' };
   }
 
-  // v8.3: imagens do destaque, uma por categoria (hospedadas no GitHub Pages do app)
+  // v8.3: imagens do destaque, uma por categoria e três na musculação (hospedadas no GitHub Pages do app)
   const IMG_HOJE_BASE = 'https://w4llolv.github.io/dragao-guerreiro/img/';
   const IMG_POR_CATEGORIA = {
     'artes marciais': 'artes-marciais', 'futebol': 'futebol', 'corrida': 'corrida', 'cardio': 'cardio',
     'funcional': 'funcional', 'ativacao-casa': 'funcional', 'ativacao casa': 'funcional',
     'musculacao': 'musculacao', 'quadra e areia': 'quadra-e-areia', 'natacao': 'natacao'
   };
+
+  /**
+   * v8.9.1: imagem de uma ficha de musculação, conforme o treino: pernas (agachamento), barra fixa ou halteres.
+   * Vale o nome da ficha; sem pista no nome, vale o primeiro exercício que diz qual é a parte do corpo.
+   * @param {string} nome Nome da ficha.
+   * @returns {string} Nome do arquivo em img/, sem extensão.
+   */
+  function imagemMusculacao(nome) {
+    const n = normBusca(limparPrefixo(nome || '')), superior = /superior/.test(n);
+    if (!superior && /inferior|perna|glute|quadricep/.test(n)) return 'musculacao';
+    const porExercicio = [[/barra fixa|puxada|pulldown|pull down|remada/, 'musculacao-barra'],
+      [/supino|desenvolvimento|elevacao lateral|rosca|triceps|crucifixo|encolhimento/, 'musculacao-halteres'],
+      [/agachamento|leg press|hack|levantamento terra|stiff/, 'musculacao']];
+    const ficha = obterFichaPorNome(nome);
+    for (const ex of (ficha && ficha.exercicios) || []) {
+      const e = normBusca(ex.exercicio || '');
+      const achado = porExercicio.find(([re, arq]) => re.test(e) && !(superior && arq === 'musculacao'));
+      if (achado) return achado[1];
+    }
+    return superior ? 'musculacao-halteres' : 'musculacao';
+  }
 
   /**
    * v8.3: imagem da categoria do treino (pelo nome original da categoria, que não muda ao renomear),
@@ -1357,7 +1378,8 @@
    */
   function htmlImagemHoje(nome) {
     const ficha = nome ? obterFichaPorNome(nome) : null;
-    const arq = nome ? IMG_POR_CATEGORIA[normBusca((ficha && ficha.categoria) || '')] : 'livre';
+    let arq = nome ? IMG_POR_CATEGORIA[normBusca((ficha && ficha.categoria) || '')] : 'livre';
+    if (arq === 'musculacao') arq = imagemMusculacao(nome);
     const reserva = svgCenaPanda(nome ? cenaDoTreino(nome).cena : 'meditacao');
     if (!arq) return reserva;
     return `<img class="hoje-img" src="${IMG_HOJE_BASE}${arq}.webp" alt="" loading="eager" decoding="async"
@@ -3878,28 +3900,32 @@
   }
 
   /**
-   * Séries da última vez, curtas: "12 · 12 · 12", "20 kg × 12 · 10", "nível 3 ≈ 24 kg × 12 · 10", "45 · 40 seg".
+   * Séries da última vez, em linha própria. Mesma carga: "20 kg × 12 · 10", "nível 3 ≈ 24 kg × 12 · 10", "45 · 40 seg".
+   * Cargas diferentes: uma coluna por série, com a carga em cima e as repetições embaixo.
    * @param {Object} ex Exercício (ultimaObsSeries = "[S1: 20kg×12 | S2: ...]"; cargaAnterior = resumo).
-   * @returns {string}
+   * @returns {string} HTML ('' se nunca fez).
    */
-  function textoUltimaVez(ex) {
+  function htmlUltimaVez(ex) {
     const obs = String(ex.ultimaObsSeries || ''), resumo = String(ex.cargaAnterior || '');
     const br = n => String(n).replace('.', ',');
-    const junto = l => l.join('\u00a0·\u00a0');   // as repetições não se separam na quebra de linha
+    const junto = l => l.join(' · ');
     const lista = (obs.match(/^\[(.*?)\]/) || [])[1];
-    let texto = '';
+    let texto = '', colunas = '';
     if (lista) {
       const series = lista.split('|').map(s => s.replace(/^\s*S[\d?]+:\s*/, '').trim()).filter(Boolean);
       const comPeso = series.map(s => s.match(/^(?:([\d.]+)kg|Nv\.([\d.]+))×([\d.]+)$/));
       if (comPeso.every(Boolean)) {
-        const peso = m => m[1] !== undefined ? `${br(m[1])} kg` : `nível ${br(m[2])}${ex.w4 && pesoW4(m[2]) ? ' ' + pesoW4(m[2]) : ''}`;
-        const iguais = comPeso.every(m => peso(m) === peso(comPeso[0]));
+        const peso = m => m[1] !== undefined ? `${br(m[1])} kg` : `nível ${br(m[2])}`;
+        const aprox = m => m[2] !== undefined && ex.w4 && pesoW4(m[2]) || '';
         const reps = comPeso.map(m => m[3]);
-        texto = !iguais ? comPeso.map(m => peso(m) + (Number(m[3]) ? `\u00a0×\u00a0${m[3]}` : '')).join(' · ')
-          : peso(comPeso[0]) + (reps.some(Number) ? ` ×\u00a0${junto(reps)}` : '');
+        if (comPeso.every(m => peso(m) === peso(comPeso[0]))) {
+          texto = `${peso(comPeso[0])} ${aprox(comPeso[0])}`.trim() + (reps.some(Number) ? ` × ${junto(reps)}` : '');
+        } else {
+          colunas = comPeso.map(m => `<span><b>${peso(m)}</b>${aprox(m) ? `<small>${aprox(m)}</small>` : ''}${Number(m[3]) ? `<span>× ${m[3]}</span>` : ''}</span>`).join('');
+        }
       } else if (series.every(s => / reps$/.test(s))) texto = junto(series.map(s => s.replace(/ reps$/, '')));
       else if (series.every(s => /^[\d.]+s$/.test(s))) texto = junto(series.map(s => s.slice(0, -1))) + ' seg';
-      else texto = series.join(' · ');
+      else texto = junto(series);
     } else if (ex.modoInput === 'circuito' && obs) texto = obs;
     else if (!resumo || resumo === 'Sem registro') return '';
     else {
@@ -3907,9 +3933,10 @@
       if (ex.w4 && /^Nível /.test(resumo)) texto = `nível ${br(ex.ultimoValorNum)} ${pesoW4(ex.ultimoValorNum)}`.trim();
       if ((ex.modoInput === 'unico' || ex.modoInput === 'dist_tempo') && obs && normBusca(obs) !== 'meta unica') texto += ` · ${obs}`;
     }
-    if (/teste de limite/i.test(obs)) texto += ' (teste)';
     const kg = Number(ex.ultimaTornozeleira) || 0;
-    return texto + (kg ? `, tornozeleira de ${br(kg)} kg` : '');
+    const nota = [/teste de limite/i.test(obs) ? 'teste de limite' : '', kg ? `tornozeleira de ${br(kg)} kg` : ''].filter(Boolean).join(' · ');
+    return (colunas ? `<div class="ex-ult-series">${colunas}</div>` : `<div class="ex-ult-texto">${escaparHtmlRel(texto)}</div>`)
+      + (nota ? `<div class="ex-ult-nota">${nota}</div>` : '');
   }
 
   /**
@@ -4187,15 +4214,16 @@
       }
 
       const ehSessaoLivre = (ex.modoInput === "sessao");
-      // v8.9: última vez, setas e menu ⋮ numa linha só (a sessão de Kung Fu ou futebol não tem; a conclusão simples só mostra a última vez)
-      const ultimaVez = ehSessaoLivre ? '' : textoUltimaVez(ex);
+      // v8.9.1: rótulo, setas e menu ⋮ numa linha; as séries da última vez embaixo, com a largura toda (a sessão de Kung Fu ou futebol não tem; a conclusão simples só mostra a última vez)
+      const ultimaVez = ehSessaoLivre ? '' : htmlUltimaVez(ex);
       const linhaHtml = ehSessaoLivre ? '' : `
           <div class="ex-linha">
-            <span class="ex-ultima">${ultimaVez ? `Última vez <b>${escaparHtmlRel(ultimaVez)}</b>` : 'Primeira vez'}</span>
+            <span class="ex-ultima">${ultimaVez ? 'Última vez' : 'Primeira vez'}</span>
             ${modoSimples ? '' : `
             <button type="button" aria-label="Mover para cima" ${idx === 0 ? 'disabled' : ''} onclick="moverExercicio(${idx}, -1)">${ic('up')}</button>
             <button type="button" aria-label="Mover para baixo" ${idx === exs.length - 1 ? 'disabled' : ''} onclick="moverExercicio(${idx}, 1)">${ic('down')}</button>
             <button type="button" class="ex-menu-btn" aria-label="Mais opções do exercício" aria-expanded="false" aria-controls="ex-menu-${idx}" onclick="alternarMenuExercicio(${idx})">${ic('more')}</button>`}
+            ${ultimaVez ? `<div class="ex-ult">${ultimaVez}</div>` : ''}
           </div>
           ${modoSimples ? '' : `<div class="ex-menu" id="ex-menu-${idx}" role="menu" hidden></div>`}`;
       const tagsHtml = [
