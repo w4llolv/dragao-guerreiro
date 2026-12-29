@@ -64,7 +64,7 @@ function salvarExecucaoCompleta(payload) {
     const hFim = /^\d{2}:\d{2}$/.test(String(payload.horaFim || "")) ? String(payload.horaFim) : "";
     // Termômetro de pernas ("leves" | "ok" | "pesadas"), opcional
     const pernas = ["leves", "ok", "pesadas"].indexOf(String(payload.pernas || "")) >= 0 ? String(payload.pernas) : "";
-    regNovo = gravarExecucaoNova_(ss, dataIso, nomeTreino, linhas.map((l, i) => ({ exercicio: l[2], valor: l[3], unidade: l[4], observacao: l[5], substitui: String(payload.itens[i].substitui || "").trim(), tempoSeg: Number(payload.itens[i].tempoSeg) || 0, teste: payload.itens[i].teste === true, nota: String(payload.itens[i].nota || "").replace(/[\[\]|]/g, " ").trim().slice(0, 80), circuito: circuitoDoItem(payload.itens[i]) })), "app", { inicio: hInicio, fim: hFim, pernas: pernas });
+    regNovo = gravarExecucaoNova_(ss, dataIso, nomeTreino, linhas.map((l, i) => ({ exercicio: l[2], valor: l[3], unidade: l[4], observacao: l[5], substitui: String(payload.itens[i].substitui || "").trim(), tempoSeg: Number(payload.itens[i].tempoSeg) || 0, teste: payload.itens[i].teste === true, nota: String(payload.itens[i].nota || "").replace(/[\[\]|]/g, " ").trim().slice(0, 140), circuito: circuitoDoItem(payload.itens[i]) })), "app", { inicio: hInicio, fim: hFim, pernas: pernas });
 
     if (clin) {
       const dor = Number(clin.dor) || 0;

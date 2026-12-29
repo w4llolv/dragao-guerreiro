@@ -584,6 +584,145 @@ function memDadosConquistas_(mes, ano, bibliotecaOpcional) {
 }
 
 /**
+ * v8.9: resumo de um mês fechado: metas com o mês anterior ao lado e até quatro curiosidades.
+ * As metas são as atuais (o app não guarda as antigas). Só leitura.
+ * @param {number=} mes 1 a 12 (vazio ou 0 = último mês fechado).
+ * @param {number=} ano Ano (AAAA).
+ * @returns {{sucesso: boolean, mes?: number, ano?: number, nome?: string, nomeAnterior?: string, temAnterior?: boolean, temProximo?: boolean,
+ *   sessoes?: number, batidas?: number, metas?: Array<{chave: string, rotulo: string, unidade: string, atual: number, meta: number, anterior: ?number}>,
+ *   curiosidades?: Array<{antes: string, destaque: string, depois: string}>, mensagem?: string}}
+ *   nomeAnterior = "" quando não há registro do mês anterior.
+ */
+function getResumoMes(mes, ano) {
+  return datComMemoria_(() => memResumoMes_(mes, ano));
+}
+
+/** Corpo de getResumoMes: roda dentro de datComMemoria_ (v8.9). */
+function memResumoMes_(mes, ano) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tz = Session.getScriptTimeZone();
+    const hoje = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd").split("-").map(Number);
+    const chaveMes = p => p.ano * 12 + p.mes - 1;                                  // meses corridos: vira o ano sem caso especial
+    const deChave = k => ({ ano: Math.floor(k / 12), mes: k % 12 + 1 });
+    const ultimo = chaveMes({ ano: hoje[0], mes: hoje[1] }) - 1;                   // último mês fechado
+    const pedido = Number(mes) >= 1 && Number(mes) <= 12 && Number(ano) > 0 ? chaveMes({ ano: Number(ano), mes: Number(mes) }) : ultimo;
+    const mapaCategorias = obterMapaCategoriasTreinos_();
+
+    // dias ativos e primeiro mês com registro
+    let primeiro = Infinity;
+    const diasPorMes = {}, sessoesPorMes = {};
+    hallLinhasNovo_(ss, tz, mapaCategorias).forEach(l => {
+      const k = chaveMes({ ano: l.rAno, mes: l.rMes });
+      if (k < primeiro) primeiro = k;
+      if (l.cls.ignorar) return;
+      sessoesPorMes[k] = (sessoesPorMes[k] || 0) + 1;
+      if (!l.cls.semDia) (diasPorMes[k] = diasPorMes[k] || new Set()).add(l.dIso);
+    });
+    const alvo = Math.max(Math.min(pedido, ultimo), Math.min(primeiro, ultimo));   // só meses fechados e com histórico
+    const NOMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    const p = deChave(alvo), pAnt = deChave(alvo - 1), temMesAnterior = alvo - 1 >= primeiro;
+
+    // metas: mesmos números do Hall, na ordem e com as modalidades visíveis de lá
+    const valores = q => {
+      const d = memDadosConquistas_(q.mes, q.ano);
+      if (!d.sucesso) throw new Error(d.erro);
+      return { diasAtivos: d.diasAtivos, corrida: d.totalKm, kungFu: d.modalidades.kungFu, futebol: d.modalidades.futebol, musculacao: d.modalidades.musculacao, funcional: d.modalidades.funcional };
+    };
+    const cfg = getConfigApp(), atual = valores(p), anterior = temMesAnterior ? valores(pAnt) : null;
+    const ROTULOS = { diasAtivos: "Dias ativos", kungFu: "Kung Fu", futebol: "Futebol", corrida: "Corrida", musculacao: "Musculação", funcional: "Funcional" };
+    const visao = cfg.hallVisao || [];
+    const chaves = ["diasAtivos"].concat(visao.length ? visao.filter(v => v.visivel !== false).map(v => v.chave) : ["kungFu", "futebol", "corrida", "musculacao", "funcional"]);
+    const metas = chaves.filter(c => ROTULOS[c]).map(c => ({
+      chave: c, rotulo: ROTULOS[c], unidade: c === "corrida" ? "km" : "", atual: Number(atual[c]) || 0, meta: Number(cfg.metasHall[c]) || 0,
+      anterior: anterior ? Number(anterior[c]) || 0 : null
+    })).filter(x => x.meta > 0);
+    const parte = x => Math.min(1, x.atual / x.meta);
+    metas.sort((a, b) => parte(b) - parte(a));                                     // batidas primeiro; empate mantém a ordem do Hall
+
+    return {
+      sucesso: true, mes: p.mes, ano: p.ano, nome: NOMES[p.mes - 1], nomeAnterior: temMesAnterior ? NOMES[pAnt.mes - 1] : "",
+      temAnterior: temMesAnterior, temProximo: alvo < ultimo, sessoes: sessoesPorMes[alvo] || 0,
+      batidas: metas.filter(x => x.atual >= x.meta).length, metas: metas,
+      curiosidades: hallCuriosidadesMes_(ss, p, diasPorMes[alvo], temMesAnterior ? diasPorMes[alvo - 1] : null, temMesAnterior ? NOMES[pAnt.mes - 1] : "")
+    };
+  } catch (e) {
+    console.error("Erro em getResumoMes: " + (e.stack || e));
+    return { sucesso: false, mensagem: e.message };
+  }
+}
+
+/**
+ * v8.9: maior sequência de dias corridos.
+ * @param {?Set<string>} dias Datas (AAAA-MM-DD).
+ * @returns {number}
+ */
+function hallMaiorSequencia_(dias) {
+  let maior = 0, corrente = 0, antes = "";
+  Array.from(dias || []).sort().forEach(iso => {
+    corrente = antes && faseSomarDias_(antes, 1) === iso ? corrente + 1 : 1;
+    antes = iso;
+    if (corrente > maior) maior = corrente;
+  });
+  return maior;
+}
+
+/**
+ * v8.9: curiosidades do mês: dias seguidos, recordes, flexões (ou volume) e o exercício mais repetido.
+ * Recorde = valor maior que o de todos os meses anteriores, na mesma unidade; a primeira vez não conta.
+ * @param {Spreadsheet} ss Planilha.
+ * @param {{mes: number, ano: number}} p Mês do resumo.
+ * @param {?Set<string>} dias Dias ativos do mês.
+ * @param {?Set<string>} diasAntes Dias ativos do mês anterior (null = sem registro).
+ * @param {string} nomeAntes Nome do mês anterior.
+ * @returns {Array<{antes: string, destaque: string, depois: string}>} De zero a quatro frases.
+ */
+function hallCuriosidadesMes_(ss, p, dias, diasAntes, nomeAntes) {
+  const out = [];
+  const prefixo = p.ano + "-" + String(p.mes).padStart(2, "0");
+  const milhar = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+  const seq = hallMaiorSequencia_(dias), seqAntes = hallMaiorSequencia_(diasAntes);
+  if (seq >= 2) {
+    const dif = seq - seqAntes;
+    out.push({ antes: "Treinou ", destaque: seq + " dias seguidos",
+      depois: !diasAntes ? "" : dif > 0 ? ", " + dif + " a mais que em " + nomeAntes : dif < 0 ? " (em " + nomeAntes + " foram " + seqAntes + ")" : ", igual a " + nomeAntes });
+  }
+
+  const antesPor = {}, noMes = {}, vezes = {};
+  obterLinhasProgresso_(ss).slice(1).forEach(l => {
+    const iso = String(l[0]), nome = String(l[2] || ""), un = normTexto_(l[4]);
+    if (!nome || iso.slice(0, 7) > prefixo) return;
+    if (["kg", "nivel", "reps", "seg", "min"].indexOf(un) < 0) return;             // corrida e aulas já estão nas metas
+    const k = nome + "|" + (un === "min" ? "seg" : un), v = Number(l[3]) * (un === "min" ? 60 : 1);
+    const mapa = iso.slice(0, 7) === prefixo ? noMes : antesPor;
+    if (mapa[k] === undefined || v > mapa[k]) mapa[k] = v;
+    if (mapa === noMes) { vezes[nome] = vezes[nome] || {}; vezes[nome][iso + "|" + l[1]] = true; }
+  });
+  const recordes = Array.from(new Set(Object.keys(noMes).filter(k => antesPor[k] > 0 && noMes[k] > antesPor[k]).map(k => k.split("|")[0])));
+  if (recordes.length) {
+    out.push({ antes: "Bateu ", destaque: recordes.length + (recordes.length === 1 ? " recorde" : " recordes"),
+      depois: ": " + (recordes.length <= 3 ? recordes.join(", ").replace(/, ([^,]*)$/, " e $1") : recordes.slice(0, 2).join(", ") + " e mais " + (recordes.length - 2)) });
+  }
+
+  const m = datCarregar_(ss), mapaEx = histMapaExercicios_(ss), doMes = {};
+  m.sessoes.forEach(se => { if (se.iso.slice(0, 7) === prefixo) doMes[se.id] = true; });
+  let flexoes = 0, volume = 0;
+  m.series.forEach(s => {
+    if (!doMes[s.sessao]) return;
+    const reps = Number(s.reps) || 0, carga = Number(s.carga) || 0;
+    if (/^flexao\b/.test(normTexto_(m.exercicios[s.ex]))) flexoes += reps;
+    if (carga > 0) volume += carga * reps * ((mapaEx[String(s.ex).toUpperCase()] || {}).fator || 1);
+  });
+  if (flexoes >= 20) out.push({ antes: "Fez ", destaque: milhar(flexoes) + " flexões", depois: " no mês" });
+  else if (volume >= 1) out.push({ antes: "Levantou ", destaque: milhar(volume) + " kg", depois: " somando todas as séries" });
+
+  const top = Object.keys(vezes).map(n => ({ n: n, q: Object.keys(vezes[n]).length })).sort((a, b) => b.q - a.q || a.n.localeCompare(b.n))[0];
+  if (top && top.q >= 3) out.push({ antes: "Exercício mais repetido: ", destaque: top.n, depois: ", em " + top.q + " treinos" });
+  return out;
+}
+
+/**
  * Segunda-feira da semana de uma data.
  * @param {string} iso Data (AAAA-MM-DD).
  * @returns {string} Segunda-feira (AAAA-MM-DD).

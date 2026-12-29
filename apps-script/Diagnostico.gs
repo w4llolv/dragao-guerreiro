@@ -21,16 +21,16 @@
  * Se você colar os HTML de uma versão e este arquivo de outra, as assinaturas
  * vão divergir — isso não é defeito, é o diagnóstico avisando da mistura.
  */
-const DIAG_VERSAO = "v8.8";
+const DIAG_VERSAO = "v8.9";
 const DIAG_ASSINATURAS = {
-  Index: "b62d7732faa518bf",
-  Estilo: "0789aa8dd1590003",
-  Scripts: "8d263cc1c2b6cad8",
+  Index: "d84f398a3a0c649e",
+  Estilo: "c8ac64de73b0b6ca",
+  Scripts: "ccb7bfb7d3f91f66",
   GooglePicker: "34abded183125506"
 };
 
 /** Funções do servidor chamadas pelo app (google.script.run). */
-const DIAG_FUNCOES_APP = ["definirModoProvaApp", "definirStatusFicha", "encerrarPlanoOogwayApp", "excluirDesafio", "excluirRegistroTreino", "fundirExerciciosApp", "getAppBootstrapData", "getBibliotecaTreinos", "getCatalogoExercicios", "getCategoriasApp", "getCatalogoTroca", "getDadosConquistas", "getDadosSemana", "getDesafiosConcluidosPaginado", "getDetalheModalidadeHall", "getDetalhesTreino", "getEvolucaoExercicio", "getFasesAjustes", "getExercicioParaEditar", "getExercicioParaTroca", "getFechamentoSemana", "getFichaParaEditar", "getLesoesRecentes", "getOogwayPainel", "getPerfilAjustes", "getPlanoCorridaDados", "getRelatorioCorpo", "getRelatorioMedico", "getResumoSessao", "getSemanaModelo", "getUltimasExecucoesFichas", "iniciarPlanoOogwayApp", "limparAgendaSemana", "manutencaoApp", "marcarDesafioConcluido", "marcarSemanaLeveApp", "montarFichaDividaApp", "obterConfiguracaoGooglePicker", "registrarResumoPlanoApp", "renomearExercicioApp", "salvarAgendaNoBanco", "salvarCategoriasApp", "salvarCircuitoApp", "salvarDesafio", "salvarExecucaoCompleta", "salvarExercicioApp", "salvarFichaApp", "salvarOuComplementarDossieLesao", "salvarPerfilAjustes", "salvarRecessoApp", "salvarRotinaDia", "salvarVideoExercicioApp", "trocarExercicioNaFichaApp"];
+const DIAG_FUNCOES_APP = ["definirModoProvaApp", "definirStatusFicha", "encerrarPlanoOogwayApp", "excluirDesafio", "excluirRegistroTreino", "fundirExerciciosApp", "getAppBootstrapData", "getBibliotecaTreinos", "getCatalogoExercicios", "getCategoriasApp", "getCatalogoTroca", "getDadosConquistas", "getDadosSemana", "getDesafiosConcluidosPaginado", "getDetalheModalidadeHall", "getDetalhesTreino", "getEvolucaoExercicio", "getFasesAjustes", "getExercicioParaEditar", "getExercicioParaTroca", "getFechamentoSemana", "getFichaParaEditar", "getLesoesRecentes", "getOogwayPainel", "getPerfilAjustes", "getPlanoCorridaDados", "getRelatorioCorpo", "getRelatorioMedico", "getResumoMes", "getResumoSessao", "getSemanaModelo", "getUltimasExecucoesFichas", "iniciarPlanoOogwayApp", "limparAgendaSemana", "manutencaoApp", "marcarDesafioConcluido", "marcarSemanaLeveApp", "montarFichaDividaApp", "obterConfiguracaoGooglePicker", "registrarResumoPlanoApp", "renomearExercicioApp", "salvarAgendaNoBanco", "salvarCategoriasApp", "salvarCircuitoApp", "salvarDesafio", "salvarExecucaoCompleta", "salvarExercicioApp", "salvarFichaApp", "salvarOuComplementarDossieLesao", "salvarPerfilAjustes", "salvarRecessoApp", "salvarRotinaDia", "salvarVideoExercicioApp", "trocarExercicioNaFichaApp"];
 
 /** Todas as funções de cada arquivo .gs: se faltar alguma, o arquivo não está no projeto (ou chegou incompleto). */
 const DIAG_ARQUIVOS = {
@@ -41,14 +41,14 @@ const DIAG_ARQUIVOS = {
   "Circuitos.gs": ["circLer_", "circPartesDaPrescricao_", "circNomesCurtos_", "circMarca_", "circDaObs_", "circSemMarca_", "circVoltas_", "circMusculos_", "circHistorico_", "circTextoVolta_", "circGarantir_", "circTrocarBlocoFaixa_", "salvarCircuitoApp"],
   "Corrida.gs": ["corExerciciosDeCorrida_", "getPerfilCorrida", "getPlanoCorridaDados", "corGarantirColunasDesafios_"],
   "Código.gs": ["normalizarNomeAba_", "obterAba_", "doGet", "getVersaoApp", "include", "getAppBootstrapData", "memAppBootstrapData_", "criarBackupPlanilha", "backupRotacionar_", "instalarBackupSemanal", "removerBackupSemanal", "obterConfiguracaoGooglePicker"],
-  "Dados.gs": ["datComMemoria_", "datLer_", "datIso_", "datCarregar_", "datFmtNum_", "datTextoSerie_", "obterLinhasProgresso_", "hallLinhasNovo_", "datSeriesDeLinha_", "datProximoId_", "gravarExecucaoNova_", "datGravarPernas_", "reverterExecucaoNova_", "datExcluirSessao_", "datTemSessao_"],
+  "Dados.gs": ["datComMemoria_", "datLer_", "datIso_", "datCarregar_", "datFmtNum_", "datTextoSerie_", "datTornozeleira_", "obterLinhasProgresso_", "hallLinhasNovo_", "datSeriesDeLinha_", "datProximoId_", "gravarExecucaoNova_", "datGravarPernas_", "reverterExecucaoNova_", "datExcluirSessao_", "datTemSessao_"],
   "Diagnostico.gs": ["diagnosticarApp", "diagFichas_", "diagAssinatura_", "diagSoCodigo_", "diagLocalizar_"],
   "Exame.gs": ["exaHoraMin_", "exaMelhor_", "getProntidaoExame", "exaModoProva_", "definirModoProvaApp"],
   "Exercicios.gs": ["excForaDeCirculacao_", "excLerCatalogo_", "excPorId_", "excLerApelidos_", "excResolver_", "excRegistrarApelido_", "exRenomear_", "exFundir_", "excRegistrarFusao_", "excComLock_", "renomearExercicioApp", "fundirExerciciosApp", "exDesfazerFusao_", "desfazerFusao"],
   "Fases.gs": ["faseIso_", "faseSomarDias_", "faseSegunda_", "faseDiasEntre_", "fasesLer_", "faseDoDia_", "prescricoesFase_", "faseTrocarExercicio_", "faseReduzirSeries_", "faseAjustarPrescricao_", "faseRotulo_", "fasePapeis_", "faseTermometro_", "faseLerModelo_", "getSemanaModelo", "getFasesAjustes", "salvarRecessoApp"],
   "Fechamento.gs": ["fechIsoHoje_", "fechFmt_", "fechSemanaPadrao_", "fechCalcular_", "getFechamentoSemana", "memFechamentoSemana_", "fechExerciciosDivida_", "fechCtxFichas_", "fechAplicarFicha_", "montarFichaDividaApp", "marcarSemanaLeveApp"],
-  "Hall.gs": ["listarDesafiosNormalizados_", "getDesafiosFuturos", "getDesafiosConcluidosPaginado", "marcarDesafioConcluido", "desColunas_", "salvarDesafio", "excluirDesafio", "obterMetasHallPadrao", "linhasMetasHall_", "getConfigApp", "classificarSessaoHall_", "getDadosConquistas", "memDadosConquistas_", "hallSegundaIso_", "hallRitmoTexto_", "getDetalheModalidadeHall"],
-  "Historico.gs": ["histFatorVolume_", "histMapaExercicios_", "histTem_", "histItensSessoes_", "histFichaIdPorNome_", "getResumoSessao", "histHora_", "histExtrasSessao_", "getEvolucaoExercicio"],
+  "Hall.gs": ["listarDesafiosNormalizados_", "getDesafiosFuturos", "getDesafiosConcluidosPaginado", "marcarDesafioConcluido", "desColunas_", "salvarDesafio", "excluirDesafio", "obterMetasHallPadrao", "linhasMetasHall_", "getConfigApp", "classificarSessaoHall_", "getDadosConquistas", "memDadosConquistas_", "getResumoMes", "memResumoMes_", "hallMaiorSequencia_", "hallCuriosidadesMes_", "hallSegundaIso_", "hallRitmoTexto_", "getDetalheModalidadeHall"],
+  "Historico.gs": ["histFatorVolume_", "histMapaExercicios_", "histTem_", "histUltimaTornozeleira_", "histItensSessoes_", "histFichaIdPorNome_", "getResumoSessao", "histHora_", "histExtrasSessao_", "getEvolucaoExercicio"],
   "Integridade.gs": ["intAnalisar_", "intResumo_", "intConfirmar_", "intAvisar_", "verificarIntegridade", "repararReferencias"],
   "Lesoes.gs": ["getRelatorioMedico", "memRelatorioMedico_", "normalizarNivelFuncionalDor", "garantirCabecalhosClinicos", "salvarOuComplementarDossieLesao", "getLesoesRecentes"],
   "Oogway.gs": ["oogAba_", "oogPlanoAtivo_", "oogEncerrar_", "oogEncerrarOrfao_", "oogOpcoes_", "oogRevisao_", "oogDiasPlano_", "getOogwayPainel", "memOogwayPainel_", "iniciarPlanoOogwayApp", "encerrarPlanoOogwayApp", "registrarResumoPlanoApp", "oogResumoLembrete_", "oogAvisosFoco_"],

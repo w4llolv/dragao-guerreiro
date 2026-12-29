@@ -1,5 +1,15 @@
 # Novidades do Dragão Guerreiro
 
+## 8.9 (29/12/2026)
+- **Tela do treino mais limpa:** o nome do exercício ocupa a primeira linha inteira. Embaixo ficam o recomendado, o recorde e a contagem de séries. A última vez aparece uma vez só, junto das séries.
+- **Menu ⋮ do exercício:** guia e vídeo, evolução, teste de limite, lados diferentes, trocar e tirar do treino. As setas de mover continuam à vista.
+- **Teste de limite de tempo:** o cronômetro conta para cima, e **Parar** já preenche o tempo que você aguentou. Parar durante o preparo não grava nada.
+- **O campo vem com o recomendado** nos exercícios de peso corporal e de tempo. A carga em kg e o nível continuam vindo da última vez.
+- **Máquina W4:** o peso aproximado aparece ao lado do nível. O registro continua em nível, e o nível 0 (só a placa principal) agora também é salvo.
+- **Tornozeleira:** peso opcional por perna, com atalhos de 2 kg e 4 kg, na Elevação de Joelhos em Pé e na Elevação Pélvica Unilateral. Aparece na última vez e na evolução, sem somar na carga.
+- **Resumo do mês:** nos dez primeiros dias do mês, um cartão no Palácio mostra as metas do mês anterior e algumas curiosidades. Os outros meses ficam no Hall, em **Resumo mensal**.
+- **Buscar vídeo** cabe numa linha só, mesmo com letra mais larga.
+
 ## 8.8 (25/12/2026)
 - **Buscar vídeo:** no **Guia** de um exercício sem link salvo, o botão abre o YouTube já procurando o nome do exercício. Copie o link, volte e toque em **Colar link** (antes, "Adicionar vídeo"). Com o vídeo salvo, o botão some.
 - **Hall:** a lista de anos acompanha o calendário. O ano novo aparece sozinho.

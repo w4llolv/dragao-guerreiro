@@ -198,6 +198,9 @@
     </section>
 
     <!-- Desafios vêm depois da ação diária; o Hall concentra a gestão completa. -->
+    <!-- v8.9: resumo do mês anterior (primeiros dias do mês) -->
+    <section id="mes-card" class="mes-card" aria-label="Resumo do mês" hidden></section>
+
     <!-- v7.5: lembrete de revisão do plano do Oogway -->
     <section id="oogway-card" class="palacio-linha-wrap" hidden></section>
 
@@ -407,6 +410,7 @@
           <span>Consultando os Pergaminhos do Sagrado Hall...</span>
         </div>
         <div id="estante-trofeus" class="hall-achievements-grid"></div>
+        <button type="button" class="btn-action hall-mes-btn" onclick="abrirResumoMes()"><svg class="ic"><use href="#i-calendar"></use></svg> Resumo mensal</button>
       </section>
 
       <!-- v6.1 · CORPO EM EQUILÍBRIO: estou treinando o corpo todo? -->
@@ -702,6 +706,22 @@
     </div>
   </div>
 
+  <!-- v8.9: resumo do mês (meses anteriores ficam aqui) -->
+  <div id="modal-mes" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card fech-modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Resumo do mês</h3>
+        <button type="button" class="modal-x" onclick="fecharModal('modal-mes')" aria-label="Fechar"><svg class="ic"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="fech-nav">
+        <button type="button" id="mes-antes" class="btn-action btn-ic" onclick="navegarResumoMes(-1)" aria-label="Mês anterior"><svg class="ic"><use href="#i-left"></use></svg></button>
+        <span class="fech-periodo"><b id="mes-nome">…</b><small id="mes-sub"></small></span>
+        <button type="button" id="mes-depois" class="btn-action btn-ic" onclick="navegarResumoMes(1)" aria-label="Mês seguinte"><svg class="ic"><use href="#i-right"></use></svg></button>
+      </div>
+      <div id="mes-conteudo" class="fech-corpo mes-corpo"></div>
+    </div>
+  </div>
+
   <!-- Modal de Seleção de Treino (Tap-to-Add) -->
   <div id="modal-selecao" class="modal-overlay">
     <div class="modal-card">
@@ -783,9 +803,9 @@
           <div id="timer-display" class="timer-Countdown">00:45</div>
         </div>
         <div class="timer-controls">
-          <button class="btn-timer-ctrl" onclick="ajustarTimer(-10)">-10s</button>
-          <button class="btn-timer-ctrl" onclick="ajustarTimer(10)">+10s</button>
-          <button class="btn-timer-ctrl" style="border-color: var(--danger); color: var(--danger);" onclick="pararTimer()">Parar</button>
+          <button class="btn-timer-ctrl timer-ajuste" onclick="ajustarTimer(-10)">-10s</button>
+          <button class="btn-timer-ctrl timer-ajuste" onclick="ajustarTimer(10)">+10s</button>
+          <button class="btn-timer-ctrl" style="border-color: var(--danger); color: var(--danger);" onclick="pararTimerNoToque()">Parar</button>
         </div>
       </div>
 
