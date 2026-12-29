@@ -3604,8 +3604,7 @@
     const badge = document.getElementById('clinical-summary-badge');
     if (badge) {
       const info = obterInfoEscalaDor(n);
-      const seta = document.getElementById('modal-execucao')?.classList.contains('modo-sessao') ? '' : ' ▾';   // v6.3: no modo sessão a seta fica à direita
-      badge.innerHTML = `<span class="dot ${info.classe}"></span> ${n === 0 ? 'Zero dor' : escaparHtml(info.rotulo)}${seta}`;
+      badge.innerHTML = `<span class="dot ${info.classe}"></span> ${n === 0 ? 'Zero dor' : escaparHtml(info.rotulo)}`;
       badge.style.borderColor = info.cor;
       badge.style.color = info.cor;
       badge.style.background = n === 0 ? 'rgba(46, 204, 113, 0.16)' : 'rgba(0, 0, 0, 0.45)';
@@ -3647,7 +3646,7 @@
   }
 
   /**
-   * v7.9: conclusão enxuta — só o tempo, sem guia, evolução e observações (Bike Regenerativa).
+   * v7.9: conclusão enxuta — só o tempo, sem o campo de observações (Bike Regenerativa); guia e evolução ficam no ⋮.
    * @param {string} nomeTreino Nome da ficha.
    * @return {boolean}
    */
@@ -3967,22 +3966,24 @@
   }
 
   /**
-   * Itens do menu ⋮ do exercício, na ordem combinada. Só entra o que vale para aquele exercício.
+   * Itens do menu ⋮ do exercício, na ordem combinada. Só entra o que vale para aquele exercício
+   * (treino de um exercício só não tem mover nem excluir).
    * @param {number} idx Índice do exercício.
    * @returns {string} HTML.
    */
   function htmlMenuExercicio(idx) {
-    const exs = detalhesTreinoAtual.exercicios, ex = exs[idx];
+    const exs = detalhesTreinoAtual.exercicios, ex = exs[idx], varios = exs.length > 1;
+    const vizinho = dir => exs[idx + dir] && exs[idx + dir].modoInput !== 'sessao';   // o pós-aula não passa para antes da aula
     const item = (acao, icone, texto, extra) => `<button type="button" role="menuitem" ${extra || ''} onclick="alternarMenuExercicio(${idx}); ${acao}">${ic(icone)}<span>${texto}</span></button>`;
     return [
-      item(`moverExercicio(${idx}, -1)`, 'up', 'Mover para cima', idx === 0 ? 'disabled' : ''),
-      item(`moverExercicio(${idx}, 1)`, 'down', 'Mover para baixo', idx === exs.length - 1 ? 'disabled' : ''),
+      varios ? item(`moverExercicio(${idx}, -1)`, 'up', 'Mover para cima', vizinho(-1) ? '' : 'disabled') : '',
+      varios ? item(`moverExercicio(${idx}, 1)`, 'down', 'Mover para baixo', vizinho(1) ? '' : 'disabled') : '',
       item(`alternarDrawerSimples('drawer-info-${idx}')`, 'guide', 'Guia'),
       item(`verGraficoDoTreino(${idx})`, 'chart', 'Evolução'),
       ex._permiteTeste ? item(`alternarModoTeste(${idx}, ${!ex._teste})`, ex._teste ? 'undo' : 'trophy', ex._teste ? 'Voltar às séries' : 'Teste de limite') : '',
       ex.ehUnilateral && MODOS_SERIE.includes(ex.modoInput) ? item(`alternarLados(${idx})`, 'edit', 'Lados diferentes') : '',
       item(`abrirTrocaExercicio(${idx})`, 'swap', 'Trocar'),
-      item(`removerExercicioDoTreino(${idx})`, 'delete', 'Excluir', `class="perigo" ${exs.length <= 1 ? 'disabled' : ''}`)
+      varios ? item(`removerExercicioDoTreino(${idx})`, 'delete', 'Excluir', 'class="perigo"') : ''
     ].join('');
   }
 
@@ -4119,7 +4120,7 @@
     const temSeriesAcademia = exs.some(e => MODOS_SERIE.includes(e.modoInput) && !e._opcional);
     // v7.9: fichas "cardápio" (Fisioterapia): a ficha lista todas as opções e você marca só o que fez.
     const modoEscolha = !temSessao && ehFichaEscolha(detalhes.nome);
-    // v7.9: conclusão enxuta (Bike Regenerativa): só o tempo, sem guia, evolução e observações.
+    // v7.9: conclusão enxuta (Bike Regenerativa): só o tempo, sem o campo de observações.
     const modoSimples = !temSessao && exs.length === 1 && exs[0].modoInput === 'unico' && ehConclusaoSimples(detalhes.nome);
     detalhes._escolha = modoEscolha;
     let grupoPosAula = null;   // v6.2.1: o pós-aula fica num grupo recolhível, fechado por padrão
@@ -4136,7 +4137,6 @@
     const rotPos = ehArte ? 'Pós-aula' : 'Pós-treino';
     const iconeSessao = (bibliotecaGlobal.find(b => b.nome === detalhes.nome || b.nomeExibicao === limparPrefixo(detalhes.nome)) || {}).icone || '🏅';
     if (secEx && temSessao) secEx.textContent = ehArte ? 'Registro da aula' : 'Registro da sessão';
-    if (secEx && modoSimples) secEx.textContent = 'Tempo';
     if (modoEscolha) {
       const aviso = document.createElement('div');
       aviso.className = 'escolha-banner';
@@ -4187,55 +4187,50 @@
           ? `<div class="dt-plano"><b>${metaPlano.rotulo}</b> · semana ${metaPlano.semana} (${metaPlano.fase})<small>${escaparHtmlRel(metaPlano.meta)}</small></div>`
           : '';
         htmlInputBody = htmlMetaPlano + `
-          <div class="dt-grid">
-            <div class="dt-campo">
-              <label class="dt-label">Distância</label>
-              <div class="dt-input-wrap">
-                <input type="text" inputmode="decimal" id="input-unico-${idx}" class="input-carga" value="${ex.ultimoValorNum ? String(ex.ultimoValorNum).replace('.', ',') : ''}" placeholder="0,0" oninput="atualizarRitmoUI(${idx}); atualizarProgressoTreinoUI()">
-                <span class="dt-unidade">km</span>
-              </div>
-            </div>
-            <div class="dt-campo">
-              <label class="dt-label">Tempo <small>(opcional)</small></label>
-              <div class="dt-input-wrap">
-                <input type="text" inputmode="numeric" id="input-tempo-${idx}" class="input-carga" placeholder="32:45" oninput="atualizarRitmoUI(${idx})">
-                <span class="dt-unidade">min</span>
-              </div>
-            </div>
+          <div class="campo-linha">
+            <label class="campo-rot" for="input-unico-${idx}">Distância</label>
+            <input type="text" inputmode="decimal" id="input-unico-${idx}" class="input-carga" value="${ex.ultimoValorNum ? String(ex.ultimoValorNum).replace('.', ',') : ''}" placeholder="0,0" oninput="atualizarRitmoUI(${idx}); atualizarProgressoTreinoUI()">
+            <span class="serie-unit-label">km</span>
+          </div>
+          <div class="campo-linha">
+            <label class="campo-rot" for="input-tempo-${idx}">Tempo</label>
+            <input type="text" inputmode="numeric" id="input-tempo-${idx}" class="input-carga" placeholder="00:00" oninput="atualizarRitmoUI(${idx})">
+            <span class="serie-unit-label">min (opcional)</span>
           </div>
           <div class="dt-ritmo" id="dt-ritmo-${idx}">Preencha distância e tempo para ver o ritmo.</div>
-          <div style="margin-top:6px;">
-            <input type="text" id="input-obs-unico-${idx}" class="input-carga" placeholder="Observações opcionais (ex: velocidade na esteira, sensações)...">
+          <div class="campo-obs">
+            <input type="text" id="input-obs-unico-${idx}" class="input-carga" placeholder="Observações (opcional)" aria-label="Observações">
           </div>
         `;
       } else if (ex.modoInput === "unico") {
         htmlInputBody = `
-          <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
-            <input type="number" step="0.1" id="input-unico-${idx}" class="input-carga" value="${modoEscolha ? '' : (ex.ultimoValorNum || '')}" placeholder="${modoEscolha ? `Se fez, digite o valor (${ex.unidadePadrao})` : modoSimples ? `Quanto tempo? (${ex.unidadePadrao})` : `Digite o valor (${ex.unidadePadrao})...`}" oninput="atualizarProgressoTreinoUI()">
-            <span style="font-weight:bold; color:var(--primary); font-size:0.88em; white-space:nowrap;">${ex.unidadePadrao}</span>
+          <div class="campo-linha">
+            <label class="campo-rot" for="input-unico-${idx}">${ex.unidadePadrao === 'min' ? 'Tempo' : ex.unidadePadrao === 'km' ? 'Distância' : 'Valor'}</label>
+            <input type="number" step="0.1" id="input-unico-${idx}" class="input-carga" value="${modoEscolha ? '' : (ex.ultimoValorNum || '')}" placeholder="0" oninput="atualizarProgressoTreinoUI()">
+            <span class="serie-unit-label">${ex.unidadePadrao}</span>
           </div>
-          ${modoSimples ? '' : `<div style="margin-top:6px;">
-            <input type="text" id="input-obs-unico-${idx}" class="input-carga" placeholder="Observações opcionais (ex: ritmo leve, cadência, sensações)...">
+          ${modoSimples ? '' : `<div class="campo-obs">
+            <input type="text" id="input-obs-unico-${idx}" class="input-carga" placeholder="Observações (opcional)" aria-label="Observações">
           </div>`}
         `;
       } else {
         htmlInputBody = `
-          <div style="margin-top:6px;">
+          <div style="margin-top:12px;">
             ${temSessao
-              ? `<textarea id="input-obs-sessao-${idx}" class="input-carga sessao-comentario" rows="3" placeholder="Como foi? Técnica treinada, intensidade, gols…" oninput="atualizarProgressoTreinoUI(); agendarRascunho()"></textarea>`
+              ? `<textarea id="input-obs-sessao-${idx}" class="input-carga sessao-comentario" rows="3" placeholder="Como foi? ${ehArte ? 'Técnica treinada, intensidade…' : 'Intensidade, lances, gols…'}" oninput="atualizarProgressoTreinoUI(); agendarRascunho()"></textarea>`
               : `<input type="text" id="input-obs-sessao-${idx}" class="input-carga" placeholder="Observações da sessão (ex: intensidade, técnica, gols)...">`}
           </div>
         `;
       }
 
       const ehSessaoLivre = (ex.modoInput === "sessao");
-      // v8.9.2: última vez e menu ⋮ numa linha só (a sessão de Kung Fu ou futebol não tem; a conclusão simples só mostra a última vez)
+      // v8.9.2: última vez e menu ⋮ numa linha só (só a sessão de Kung Fu ou futebol não tem)
       const linhaHtml = ehSessaoLivre ? '' : `
           <div class="ex-linha">
             <div class="ex-ultima">${htmlUltimaVez(ex)}</div>
-            ${modoSimples ? '' : `<button type="button" class="ex-menu-btn" aria-label="Mais opções do exercício" aria-expanded="false" aria-controls="ex-menu-${idx}" onclick="alternarMenuExercicio(${idx})">${ic('more')}</button>`}
+            <button type="button" class="ex-menu-btn" aria-label="Mais opções do exercício" aria-expanded="false" aria-controls="ex-menu-${idx}" onclick="alternarMenuExercicio(${idx})">${ic('more')}</button>
           </div>
-          ${modoSimples ? '' : `<div class="ex-menu" id="ex-menu-${idx}" role="menu" hidden></div>`}`;
+          <div class="ex-menu" id="ex-menu-${idx}" role="menu" hidden></div>`;
       const tagsHtml = [
         ex._substitui ? `<span class="ex-tag-troca">${ic('swap', 'ic-xs')} no lugar de ${escaparHtmlRel(ex._substitui)}</span>` : '',
         ex._extra && !ex._opcional ? '<span class="ex-tag-troca">+ extra</span>' : ''
@@ -4265,13 +4260,13 @@
 `) + `
         <div class="ex-accordion-body">
           ${linhaHtml}
-          ${modoSimples ? '' : `<div id="drawer-info-${idx}" class="ex-info-drawer">
+          <div id="drawer-info-${idx}" class="ex-info-drawer">
             <div class="ex-bloco-topo"><b>Guia</b>${htmlFecharBloco(`alternarDrawerSimples('drawer-info-${idx}')`)}</div>
             ${ex.ehUnilateral && MODOS_SERIE.includes(ex.modoInput) ? `<div class="ex-regra">${dicaUnilateral(ex)}</div>` : ''}
             ${ex.focoMuscular ? `<div style="margin-bottom:4px;"><b>Foco muscular:</b> ${ex.focoMuscular}</div>` : ''}
             ${ex.comoFazer ? `<div><b>Execução:</b> ${ex.comoFazer}</div>` : ''}
             <div id="guia-video-${idx}">${htmlVideoGuia(idx, ex)}</div>
-          </div>`}
+          </div>
 
           ${htmlInputBody}
         </div>
@@ -5160,9 +5155,10 @@
       dor: dor ? dor.value : '0',
       inchaco: (document.getElementById('input-inchaco') || {}).value || 'Não',
       obs: (document.getElementById('input-obs-clinica') || {}).value || '',
-      local: (document.getElementById('input-local-afetado') || {}).value || ''
+      local: (document.getElementById('input-local-afetado') || {}).value || '',
+      pernas: (document.getElementById('input-pernas') || {}).value || ''   // v8.9.3
     };
-    if (Number(r.clin.dor) > 0 || r.clin.obs) r.algo = true;
+    if (Number(r.clin.dor) > 0 || r.clin.obs || r.clin.pernas) r.algo = true;
     return r;
   }
 
@@ -5243,6 +5239,8 @@
       const i2 = document.getElementById('input-obs-clinica'); if (i2) i2.value = r.clin.obs || '';
       const i3 = document.getElementById('input-local-afetado'); if (i3 && r.clin.local) i3.value = r.clin.local;
     }
+    const pernas = document.getElementById('input-pernas');   // v8.9.3 (tocar no valor já marcado desmarca: só aplica se for outro)
+    if (r.clin && r.clin.pernas && pernas && pernas.value !== r.clin.pernas) selecionarPernas(r.clin.pernas);
     // v6.2.1: rascunho com pós-aula marcado reabre o grupo, para não esconder o que já foi feito
     const grupo = document.getElementById('pa-grupo');
     if (grupo && grupo.hidden && grupo.querySelector('.serie-row.serie-done')) { const cab = grupo.previousElementSibling; if (cab) cab.click(); }
@@ -6867,6 +6865,9 @@
     return l;
   }
 
+  /** v8.9.3: cardio (alguma sessão de 5 minutos ou mais) mostra o tempo em minutos; isometria continua em segundos. */
+  function evoEmMinutos() { return ((evoDados && evoDados.sessoes) || []).some(x => x.tempo >= 300); }
+
   /**
    * Valor formatado de uma métrica de evolução.
    * @param {number} v Valor.
@@ -6874,7 +6875,9 @@
    * @returns {string}
    */
   function evoFmt(v, metrica) {
-    const un = EVO_METRICAS[metrica].un;
+    const emMin = metrica === 'tempo' && evoEmMinutos();
+    const un = emMin ? 'min' : EVO_METRICAS[metrica].un;
+    if (emMin) v = Number(v) / 60;
     const n = Math.round(Number(v) * 10) / 10;
     return metrica === 'nivel' ? `Nível ${n}` : `${n.toLocaleString('pt-BR')}${un ? ' ' + un : ''}`;
   }
@@ -6908,7 +6911,7 @@
     const hojeMs = new Date(hojeIsoGlobal + 'T12:00:00').getTime();
     const limiteIso = dias => new Date(hojeMs - dias * 86400000).toISOString().slice(0, 10);
     const filtradas = evoPeriodo === 'tudo' ? todas : todas.filter(x => x.iso >= limiteIso(evoPeriodo === '30' ? 30 : 90));
-    const met = evoMetrica;
+    const met = evoMetrica, emMin = met === 'tempo' && evoEmMinutos();
     const val = x => Number(x[met]) || 0;
     const comValor = filtradas.filter(x => val(x) > 0);
 
@@ -6964,13 +6967,13 @@
                 callbacks: {
                   title: items => { const s = items[0].raw.s; return `${evoDataBR(s.iso, true)}${s.ficha ? ' · ' + limparPrefixo(s.ficha) : ''}${s.teste ? ' · teste' : ''}`; },
                   label: item => evoFmt(item.raw.y, met) + (item.raw.recorde ? '  🏆' : ''),
-                  afterLabel: item => (item.raw.s.series || []).join(' · ')
+                  afterLabel: item => emMin ? '' : (item.raw.s.series || []).join(' · ')
                 }
               }
             },
             scales: {
               x: { type: 'linear', ticks: { color: '#c5c6c7', maxTicksLimit: 6, callback: v => { const dt = new Date(v); return String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0'); } }, grid: { color: 'rgba(255,255,255,0.05)' } },
-              y: { ticks: { color: '#c5c6c7' }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: false }
+              y: { ticks: { color: '#c5c6c7', ...(emMin ? { callback: v => Math.round(v / 6) / 10 } : {}) }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: false }
             }
           }
         });
@@ -6981,7 +6984,7 @@
       <div class="evo-item">
         <div class="evo-item-info">
           <b>${evoDataBR(x.iso, true)}</b>${x.ficha ? ` <span>${escaparHtmlRel(limparPrefixo(x.ficha))}</span>` : ''}${x.teste ? ' <span class="evo-badge evo-badge-teste">Teste</span>' : ''}${x.tornozeleira ? ` <span class="evo-badge evo-badge-teste">Tornozeleira ${String(x.tornozeleira).replace('.', ',')} kg</span>` : ''}
-          <small>${escaparHtmlRel((x.series || []).join(' · ')) || '—'}</small>
+          ${emMin ? '' : `<small>${escaparHtmlRel((x.series || []).join(' · ')) || '—'}</small>`}
         </div>
         <div class="evo-item-valor">${val(x) > 0 ? evoFmt(val(x), met) : '—'}</div>
       </div>`).join('') || '<div class="evo-vazio">Sem sessões nesse período.</div>';
@@ -7846,8 +7849,7 @@
     const km = parseFloat(String((document.getElementById(`input-unico-${idx}`) || {}).value || '').replace(',', '.')) || 0;
     const seg = parseTempoSeg((document.getElementById(`input-tempo-${idx}`) || {}).value);
     const r = calcularRitmo(km, seg);
-    if (!r) { box.classList.remove('is-ok'); box.textContent = 'Preencha distância e tempo para ver o ritmo.'; return; }
-    box.classList.add('is-ok');
+    if (!r) { box.textContent = 'Preencha distância e tempo para ver o ritmo.'; return; }
     box.innerHTML = `Ritmo <b>${r.ritmo}</b> · ${r.velocidade} · tempo ${formatarMinSeg(seg)}`;
   }
 

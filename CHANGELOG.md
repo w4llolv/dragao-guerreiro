@@ -1,5 +1,13 @@
 # Novidades do Dragão Guerreiro
 
+## 8.9.3 (29/12/2026)
+- **Todos os treinos com a mesma cara:** bike, esteira, corrida, natação, Kung Fu, futebol e fisioterapia usam os mesmos campos, letras e cartões da academia.
+- **Bike Regenerativa** ganhou os três pontinhos, com guia, evolução e troca. Continua só com o tempo para preencher.
+- **Pernas no fim e Dor ou lesão** têm o mesmo cartão em qualquer treino.
+- **Evolução dos treinos de cardio** em minutos, e não mais em segundos.
+- **Rascunho do treino** agora guarda também o que você marcou em Pernas no fim.
+- **Treino de um exercício só:** o menu mostra apenas guia, evolução e trocar.
+
 ## 8.9.2 (29/12/2026)
 - **Última vez numa linha só:** em letra pequena, ao lado dos três pontinhos: "Última vez (kg): 20×10 · 30×8 · 30×8". Com muitas séries, as iguais se juntam. Se ainda não couber, a linha desliza para o lado.
 - **Mover para cima e para baixo** agora ficam dentro dos três pontinhos, no começo do menu.

@@ -1263,6 +1263,7 @@
   }
 
   .input-serie-num {
+    font-family: inherit;
     width: 68px;
     padding: 6px;
     background: var(--surface-raised);
@@ -1374,20 +1375,6 @@
   }
 
   /* Gaveta Retrátil do Diário Clínico (Fechada por padrão) */
-  details.clinical-drawer {
-    background: rgba(31, 40, 51, 0.55);
-    border: 1px dashed rgba(102, 252, 241, 0.4);
-    border-radius: 8px;
-    margin-top: 14px;
-    overflow: hidden;
-    transition: border-color 0.2s ease, background 0.2s ease;
-  }
-
-  details.clinical-drawer[open] {
-    background: rgba(231, 76, 60, 0.07);
-    border: 1px solid var(--danger);
-  }
-
   summary.clinical-summary {
     padding: 10px 12px;
     cursor: pointer;
@@ -1402,16 +1389,6 @@
 
   summary.clinical-summary::-webkit-details-marker {
     display: none;
-  }
-
-  .clinical-title {
-    color: var(--text);
-    font-weight: bold;
-    font-size: 0.86em;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    text-transform: uppercase;
   }
 
   .clinical-status-pill {
@@ -3654,9 +3631,19 @@
   .serie-acoes[hidden] { display: none; }
   #modal-execucao .btn-timer-serie { min-height: 44px; padding-left: 12px; padding-right: 12px; }
   #modal-execucao .modal-buttons .btn-action, #modal-troca-exercicio .btn-action { min-height: 48px; }
-  #modal-execucao .input-carga { min-height: 46px; font-size: 16px; }
+  /* v8.9.3: todo campo do treino segue o das séries (fundo elevado, sem borda, unidade discreta) */
+  #modal-execucao .input-carga {
+    min-height: 46px; padding: 8px 12px; border-color: transparent; border-radius: 12px; background: var(--surface-raised); color: var(--text);
+    font-family: inherit; font-size: 16px; box-sizing: border-box;
+  }
+  #modal-execucao .input-carga::placeholder { font-size: 14px; color: var(--text-muted); }
+  .campo-linha { display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 4px 0; }
+  .campo-rot { flex: 0 0 72px; font-size: 13px; color: var(--text-muted); }
+  #modal-execucao .campo-linha .input-carga { flex: 0 0 96px; width: 96px; padding: 6px 4px; text-align: center; font-weight: bold; }
+  #modal-execucao .campo-linha .input-carga::placeholder { font-size: 16px; font-weight: 400; opacity: .55; }
+  .campo-obs { margin-top: 4px; }
   .ex-tag-troca { font-size: 0.7em; color: var(--primary); border: 1px solid var(--primary); padding: 1px 6px; border-radius: 4px; }
-  .btn-add-ex { display: block; width: 100%; min-height: 52px; margin: 12px 0; border-radius: 10px; border: 2px dashed var(--primary); background: transparent; color: var(--primary); font-weight: bold; font-size: 1em; cursor: pointer; }
+  .btn-add-ex { display: block; width: 100%; min-height: 52px; margin: 12px 0; border-radius: 10px; border: 2px dashed var(--primary); background: transparent; color: var(--primary); font-family: inherit; font-weight: bold; font-size: 1em; cursor: pointer; }
   .troca-lista { max-height: 44vh; overflow-y: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
   .troca-grupo { font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold); margin: 10px 2px 4px; font-weight: bold; }
   .troca-item { display: block; width: 100%; text-align: left; min-height: 56px; margin-bottom: 6px; padding: 8px 12px; border-radius: 10px; border: 1px solid #3a3f47; background: rgba(255,255,255,0.04); color: inherit; cursor: pointer; }
@@ -3735,13 +3722,13 @@
   .catalog-category-title { min-width: 0; overflow-wrap: anywhere; }
 
   .dt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
-  .dt-label { display: block; font-size: 0.78em; color: var(--text-muted); margin-bottom: 2px; }
-  .dt-label small { font-size: 0.9em; opacity: 0.75; }
+  .dt-campo { min-width: 0; }
   .dt-input-wrap { display: flex; align-items: center; gap: 6px; }
   .dt-input-wrap .input-carga { min-width: 0; }
   .dt-unidade { font-weight: bold; color: var(--primary); font-size: 0.88em; }
   .dt-ritmo { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.05); font-size: 0.86em; color: var(--text-muted); }
-  .dt-ritmo.is-ok { color: var(--gold); background: rgba(212,175,55,0.12); }
+  #modal-execucao .dt-ritmo { margin: 4px 0 10px; padding: 0; background: transparent; font-size: 13px; line-height: 1.45; }
+  #modal-execucao .dt-ritmo b { color: var(--text); font-weight: 600; }
   .hm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
   .hm-stats > div { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px 10px; }
   .hm-stats b { display: block; font-size: 1.15em; }
@@ -3772,10 +3759,6 @@
     flex-direction: column;
     gap: 6px;
     margin: 6px 0 14px;
-  }
-
-  .dt-campo {
-    min-width: 0;
   }
 
   .troca-casa {
@@ -4414,7 +4397,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin: 10px 0 4px;
+    margin: 10px 0 8px;
     font-size: 0.8em;
     font-weight: 800;
     letter-spacing: .06em;
@@ -4810,24 +4793,22 @@
   :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
   /* ==========================================================================
-     V6.3 — modo sessão (Kung Fu, futebol…): três cartões iguais
+     V6.3 — cartões da sessão (Kung Fu, futebol…); v8.9.3: pernas e dor iguais em todo treino
      ========================================================================== */
-  .clinical-summary .sessao-ico, .clinical-summary .sessao-chip, .clinical-chev, .clinical-title-sessao { display: none; }
-  .clinical-head { display: contents; }
   #modal-execucao.modo-sessao .exercise-item.sessao-card,
   #modal-execucao.modo-sessao .pa-head,
-  #modal-execucao.modo-sessao details.clinical-drawer {
-    border: 1px solid rgba(216, 180, 90, .22); border-radius: 14px; background: var(--card-bg);
-    margin: 0 0 10px; overflow: hidden;
+  #modal-execucao details.clinical-drawer {
+    border: 1px solid var(--borda-sutil); border-radius: 16px; background: var(--card-bg);
+    margin: 0 0 12px; overflow: hidden;
   }
-  #modal-execucao.modo-sessao details.clinical-drawer[open] { border-color: rgba(231, 76, 60, .55); background: var(--card-bg); }
+  #modal-execucao details.clinical-drawer[open] { border-color: rgba(231, 76, 60, .55); background: var(--card-bg); }
   .sessao-sec {
     display: flex; align-items: center; justify-content: flex-start; gap: 12px; font-size: 1rem; font-weight: 400; letter-spacing: 0; text-transform: none; width: 100%; min-height: 64px; padding: 12px;
     box-sizing: border-box; background: transparent; border: 0; color: var(--text); font-family: inherit;
     text-align: left; cursor: pointer;
   }
   #modal-execucao.modo-sessao .ex-accordion-header.sessao-sec { background: transparent; }
-  .sessao-sec:hover, #modal-execucao.modo-sessao summary.clinical-summary:hover { background: rgba(255, 255, 255, .03); }
+  .sessao-sec:hover, #modal-execucao summary.clinical-summary:hover { background: rgba(255, 255, 255, .03); }
   .sessao-ico {
     width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
     flex-shrink: 0; font-size: 20px; line-height: 1;
@@ -4845,18 +4826,13 @@
   }
   .sessao-chip-ok { border-color: rgba(46, 204, 113, .6); color: var(--success); background: rgba(46, 204, 113, .12); }
   .pa-head.pa-com-feito .sessao-chip { border-color: rgba(241, 196, 15, .5); color: var(--gold); }
-  .pa-head.aberto .ex-chevron, #modal-execucao.modo-sessao details.clinical-drawer[open] .clinical-chev { transform: rotate(180deg); }
+  .pa-head.aberto .ex-chevron, #modal-execucao details.clinical-drawer[open] .clinical-chev { transform: rotate(180deg); }
   #modal-execucao.modo-sessao .sessao-card .ex-accordion-body { background: transparent; border-top: 1px solid rgba(255, 255, 255, .06); }
   .sessao-comentario { width: 100%; min-height: 76px; resize: vertical; box-sizing: border-box; font-family: inherit; line-height: 1.4; }
   #modal-execucao.modo-sessao .pa-grupo { margin: -2px 0 12px 10px; padding-left: 10px; border-left: 2px solid rgba(241, 196, 15, .25); }
-  #modal-execucao.modo-sessao summary.clinical-summary { flex-wrap: nowrap; justify-content: flex-start; gap: 12px; padding: 12px; min-height: 64px; }
-  #modal-execucao.modo-sessao .clinical-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 1; min-width: 0; }
-  #modal-execucao.modo-sessao .clinical-title { display: none; }
-  #modal-execucao.modo-sessao .clinical-title-sessao { display: block; }
-  #modal-execucao.modo-sessao .clinical-summary .sessao-ico,
-  #modal-execucao.modo-sessao .clinical-summary .sessao-chip,
-  #modal-execucao.modo-sessao .clinical-chev { display: inline-flex; }
-  #modal-execucao.modo-sessao .clinical-status-pill { font-size: .72em; padding: 2px 8px; }
+  #modal-execucao summary.clinical-summary { flex-wrap: nowrap; justify-content: flex-start; gap: 12px; padding: 12px; min-height: 64px; }
+  #modal-execucao .clinical-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 1; min-width: 0; }
+  #modal-execucao .clinical-status-pill { font-size: .72em; padding: 2px 8px; }
 
   /* ==========================================================================
      V7.5 — seção recolhível (regra do app: começa fechada) e tela do Oogway
@@ -5005,7 +4981,7 @@
      V7.0 — termômetro de pernas (Kung Fu, futebol, corrida…)
      ========================================================================== */
   /* v7.4: o cartão virou gaveta (mesmo visual de "Dor ou lesão"), sem o vermelho de alerta ao abrir */
-  details.pernas-drawer[open], #modal-execucao.modo-sessao details.pernas-drawer[open] { border-color: rgba(155, 89, 182, .55); background: var(--card-bg); }
+  #modal-execucao details.pernas-drawer[open] { border-color: rgba(155, 89, 182, .55); background: var(--card-bg); }
   .sessao-ico-pernas { background: rgba(155, 89, 182, .14); }
   .pernas-pill { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .18); color: var(--text-muted); }
   .pernas-pill[data-valor="leves"], .pernas-pill[data-valor="ok"] { background: rgba(46, 204, 113, .12); border-color: var(--success); color: var(--success); }
