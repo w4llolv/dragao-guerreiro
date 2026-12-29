@@ -1170,24 +1170,20 @@
     display: block;
   }
 
-  /* v8.9.1: última vez, setas de mover e menu; as séries ocupam a linha de baixo inteira */
-  .ex-linha { display: flex; flex-wrap: wrap; align-items: center; padding: 4px 0 10px; }
-  .ex-ultima { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
-  .ex-ult { flex: 0 0 100%; min-width: 0; color: var(--text); }
-  .ex-ult-texto { font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-  .ex-ult-series { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
-  .ex-ult-series > span {
-    display: flex; flex-direction: column; align-items: center; padding: 5px 2px; border-radius: 8px; background: var(--surface-raised);
-    font-size: 13px; line-height: 1.35; white-space: nowrap; color: var(--text-muted);
+  /* v8.9.2: última vez e menu na mesma linha; se o texto não couber, ele desliza para o lado */
+  .ex-linha { display: flex; align-items: center; min-height: 48px; }
+  .ex-ultima {
+    flex: 1; min-width: 0; padding: 12px 12px 12px 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; white-space: nowrap;
+    font-size: 12px; line-height: 1.4; color: var(--text-muted);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 12px), transparent);
   }
-  .ex-ult-series b { color: var(--text); font-weight: 600; }
-  .ex-ult-series small { font-size: 11px; }
-  .ex-ult-nota { margin-top: 4px; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+  .ex-ultima::-webkit-scrollbar { display: none; }
+  .ex-ultima b { color: var(--text); font-weight: 500; }
+  .ex-linha .ex-menu-btn { margin-right: -8px; }
   .ex-linha button, .ex-fechar {
     flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px;
     background: transparent; color: var(--text-muted); font-size: 20px; cursor: pointer;
   }
-  .ex-linha button:disabled { opacity: .35; }
   .ex-linha .ex-menu-btn.on { background: var(--surface-raised); color: var(--primary); }
   .ex-menu { margin: 0 0 10px; border: 1px solid var(--borda-sutil); border-radius: 12px; background: var(--surface-raised); overflow: hidden; }
   .ex-menu[hidden] { display: none; }

@@ -1,5 +1,10 @@
 # Novidades do Dragão Guerreiro
 
+## 8.9.2 (29/12/2026)
+- **Última vez numa linha só:** em letra pequena, ao lado dos três pontinhos: "Última vez (kg): 20×10 · 30×8 · 30×8". Com muitas séries, as iguais se juntam. Se ainda não couber, a linha desliza para o lado.
+- **Mover para cima e para baixo** agora ficam dentro dos três pontinhos, no começo do menu.
+- **Cada série vem com os valores dela da última vez**, carga e repetições, nos exercícios com carga e na máquina W4. Peso corporal e tempo continuam vindo com o recomendado.
+
 ## 8.9.1 (29/12/2026)
 - **A imagem do dia acompanha a musculação:** agachamento nos treinos de pernas, halteres ou barra fixa nos de superiores. Antes era sempre o agachamento.
 - **Última vez em linha própria:** as séries usam a largura toda do cartão. Quando a carga muda entre as séries, cada uma aparece numa coluna, com a carga em cima e as repetições embaixo.

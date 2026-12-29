@@ -3900,43 +3900,56 @@
   }
 
   /**
-   * Séries da última vez, em linha própria. Mesma carga: "20 kg × 12 · 10", "nível 3 ≈ 24 kg × 12 · 10", "45 · 40 seg".
-   * Cargas diferentes: uma coluna por série, com a carga em cima e as repetições embaixo.
-   * @param {Object} ex Exercício (ultimaObsSeries = "[S1: 20kg×12 | S2: ...]"; cargaAnterior = resumo).
-   * @returns {string} HTML ('' se nunca fez).
+   * v8.9.2: séries da última vez, lidas do histórico ("[S1: 20kg×12 | S2: Nv.3×10 | S3: 15 reps | S4: 45s]").
+   * @param {Object} ex Exercício.
+   * @returns {Array<{n: number, un: string, v: string, reps: string}>} un = kg, nível, reps ou seg; [] se não há séries ou se o formato é outro.
+   */
+  function seriesUltimaVez(ex) {
+    const lista = (String(ex.ultimaObsSeries || '').match(/^\[(.*?)\]/) || [])[1];
+    const series = !lista ? [] : lista.split('|').map((t, i) => {
+      const m = t.trim().match(/^(?:S([\d?]+):\s*)?(?:([\d.]+)kg×([\d.]+)|Nv\.([\d.]+)×([\d.]+)|([\d.]+) reps|([\d.]+)s)$/);
+      if (!m) return null;
+      const n = Number(m[1]) || i + 1;
+      return m[2] !== undefined ? { n, un: 'kg', v: m[2], reps: m[3] } : m[4] !== undefined ? { n, un: 'nível', v: m[4], reps: m[5] }
+        : m[6] !== undefined ? { n, un: 'reps', v: '', reps: m[6] } : { n, un: 'seg', v: m[7], reps: '' };
+    });
+    return series.every(Boolean) ? series : [];
+  }
+
+  /**
+   * Texto da última vez numa linha só: "Última vez (kg): 20×10 · 30×8 · 30×8".
+   * Com 5 séries ou mais (ou texto comprido), as iguais seguidas se juntam: "20×10 · 30×8 (4 séries)".
+   * @param {Object} ex Exercício (ultimaObsSeries = séries; cargaAnterior = resumo).
+   * @returns {string} HTML ('Primeira vez' se nunca fez).
    */
   function htmlUltimaVez(ex) {
     const obs = String(ex.ultimaObsSeries || ''), resumo = String(ex.cargaAnterior || '');
     const br = n => String(n).replace('.', ',');
-    const junto = l => l.join(' · ');
-    const lista = (obs.match(/^\[(.*?)\]/) || [])[1];
-    let texto = '', colunas = '';
-    if (lista) {
-      const series = lista.split('|').map(s => s.replace(/^\s*S[\d?]+:\s*/, '').trim()).filter(Boolean);
-      const comPeso = series.map(s => s.match(/^(?:([\d.]+)kg|Nv\.([\d.]+))×([\d.]+)$/));
-      if (comPeso.every(Boolean)) {
-        const peso = m => m[1] !== undefined ? `${br(m[1])} kg` : `nível ${br(m[2])}`;
-        const aprox = m => m[2] !== undefined && ex.w4 && pesoW4(m[2]) || '';
-        const reps = comPeso.map(m => m[3]);
-        if (comPeso.every(m => peso(m) === peso(comPeso[0]))) {
-          texto = `${peso(comPeso[0])} ${aprox(comPeso[0])}`.trim() + (reps.some(Number) ? ` × ${junto(reps)}` : '');
-        } else {
-          colunas = comPeso.map(m => `<span><b>${peso(m)}</b>${aprox(m) ? `<small>${aprox(m)}</small>` : ''}${Number(m[3]) ? `<span>× ${m[3]}</span>` : ''}</span>`).join('');
-        }
-      } else if (series.every(s => / reps$/.test(s))) texto = junto(series.map(s => s.replace(/ reps$/, '')));
-      else if (series.every(s => /^[\d.]+s$/.test(s))) texto = junto(series.map(s => s.slice(0, -1))) + ' seg';
-      else texto = junto(series);
+    const series = ex.modoInput === 'circuito' ? [] : seriesUltimaVez(ex);
+    let unidade = '', texto = '';
+    if (series.length) {
+      const mesma = series.every(s => s.un === series[0].un);
+      if (mesma) unidade = series[0].un;
+      const item = s => s.un === 'reps' ? br(s.reps) + (mesma ? '' : ' reps')
+        : (mesma ? '' : s.un === 'nível' ? 'nível ' : '') + br(s.v) + (mesma || s.un === 'nível' ? '' : ` ${s.un}`) + (Number(s.reps) ? `×${br(s.reps)}` : '');
+      const itens = series.map(item);
+      texto = itens.join(' · ');
+      if (itens.length > 4 || texto.length > 28) {
+        const grupos = [];
+        itens.forEach(t => { const g = grupos[grupos.length - 1]; if (g && g.t === t) g.q++; else grupos.push({ t, q: 1 }); });
+        texto = grupos.map(g => g.t + (g.q > 1 ? ` (${g.q} séries)` : '')).join(' · ');
+      }
     } else if (ex.modoInput === 'circuito' && obs) texto = obs;
-    else if (!resumo || resumo === 'Sem registro') return '';
+    else if (/^\[/.test(obs)) texto = obs.replace(/^\[(.*?)\].*$/, '$1');
+    else if (!resumo || resumo === 'Sem registro') return 'Primeira vez';
     else {
-      texto = resumo.replace('.', ',');
-      if (ex.w4 && /^Nível /.test(resumo)) texto = `nível ${br(ex.ultimoValorNum)} ${pesoW4(ex.ultimoValorNum)}`.trim();
+      texto = resumo.replace('.', ',').replace(/^Nível/, 'nível');
       if ((ex.modoInput === 'unico' || ex.modoInput === 'dist_tempo') && obs && normBusca(obs) !== 'meta unica') texto += ` · ${obs}`;
     }
     const kg = Number(ex.ultimaTornozeleira) || 0;
-    const nota = [/teste de limite/i.test(obs) ? 'teste de limite' : '', kg ? `tornozeleira de ${br(kg)} kg` : ''].filter(Boolean).join(' · ');
-    return (colunas ? `<div class="ex-ult-series">${colunas}</div>` : `<div class="ex-ult-texto">${escaparHtmlRel(texto)}</div>`)
-      + (nota ? `<div class="ex-ult-nota">${nota}</div>` : '');
+    if (/teste de limite/i.test(obs)) texto += ', teste de limite';
+    if (kg) texto += `, tornozeleira de ${br(kg)} kg`;
+    return `Última vez${unidade ? ` (${unidade})` : ''}: <b>${escaparHtmlRel(texto)}</b>`;
   }
 
   /**
@@ -3962,12 +3975,14 @@
     const exs = detalhesTreinoAtual.exercicios, ex = exs[idx];
     const item = (acao, icone, texto, extra) => `<button type="button" role="menuitem" ${extra || ''} onclick="alternarMenuExercicio(${idx}); ${acao}">${ic(icone)}<span>${texto}</span></button>`;
     return [
-      item(`alternarDrawerSimples('drawer-info-${idx}')`, 'guide', 'Guia e vídeo'),
+      item(`moverExercicio(${idx}, -1)`, 'up', 'Mover para cima', idx === 0 ? 'disabled' : ''),
+      item(`moverExercicio(${idx}, 1)`, 'down', 'Mover para baixo', idx === exs.length - 1 ? 'disabled' : ''),
+      item(`alternarDrawerSimples('drawer-info-${idx}')`, 'guide', 'Guia'),
       item(`verGraficoDoTreino(${idx})`, 'chart', 'Evolução'),
       ex._permiteTeste ? item(`alternarModoTeste(${idx}, ${!ex._teste})`, ex._teste ? 'undo' : 'trophy', ex._teste ? 'Voltar às séries' : 'Teste de limite') : '',
       ex.ehUnilateral && MODOS_SERIE.includes(ex.modoInput) ? item(`alternarLados(${idx})`, 'edit', 'Lados diferentes') : '',
-      item(`abrirTrocaExercicio(${idx})`, 'swap', 'Trocar exercício'),
-      item(`removerExercicioDoTreino(${idx})`, 'delete', 'Tirar do treino', `class="perigo" ${exs.length <= 1 ? 'disabled' : ''}`)
+      item(`abrirTrocaExercicio(${idx})`, 'swap', 'Trocar'),
+      item(`removerExercicioDoTreino(${idx})`, 'delete', 'Excluir', `class="perigo" ${exs.length <= 1 ? 'disabled' : ''}`)
     ].join('');
   }
 
@@ -4214,16 +4229,11 @@
       }
 
       const ehSessaoLivre = (ex.modoInput === "sessao");
-      // v8.9.1: rótulo, setas e menu ⋮ numa linha; as séries da última vez embaixo, com a largura toda (a sessão de Kung Fu ou futebol não tem; a conclusão simples só mostra a última vez)
-      const ultimaVez = ehSessaoLivre ? '' : htmlUltimaVez(ex);
+      // v8.9.2: última vez e menu ⋮ numa linha só (a sessão de Kung Fu ou futebol não tem; a conclusão simples só mostra a última vez)
       const linhaHtml = ehSessaoLivre ? '' : `
           <div class="ex-linha">
-            <span class="ex-ultima">${ultimaVez ? 'Última vez' : 'Primeira vez'}</span>
-            ${modoSimples ? '' : `
-            <button type="button" aria-label="Mover para cima" ${idx === 0 ? 'disabled' : ''} onclick="moverExercicio(${idx}, -1)">${ic('up')}</button>
-            <button type="button" aria-label="Mover para baixo" ${idx === exs.length - 1 ? 'disabled' : ''} onclick="moverExercicio(${idx}, 1)">${ic('down')}</button>
-            <button type="button" class="ex-menu-btn" aria-label="Mais opções do exercício" aria-expanded="false" aria-controls="ex-menu-${idx}" onclick="alternarMenuExercicio(${idx})">${ic('more')}</button>`}
-            ${ultimaVez ? `<div class="ex-ult">${ultimaVez}</div>` : ''}
+            <div class="ex-ultima">${htmlUltimaVez(ex)}</div>
+            ${modoSimples ? '' : `<button type="button" class="ex-menu-btn" aria-label="Mais opções do exercício" aria-expanded="false" aria-controls="ex-menu-${idx}" onclick="alternarMenuExercicio(${idx})">${ic('more')}</button>`}
           </div>
           ${modoSimples ? '' : `<div class="ex-menu" id="ex-menu-${idx}" role="menu" hidden></div>`}`;
       const tagsHtml = [
@@ -4412,7 +4422,7 @@
 
   /**
    * v8.9: valor que as séries trazem preenchido. Peso corporal e tempo vêm da prescrição ('' aqui);
-   * carga e nível, da última vez. Sem número na prescrição ("até a falha"), vale a última vez.
+   * carga e nível, da última vez (série a série em sugestaoDaSerie). Sem número na prescrição ("até a falha"), vale a última vez.
    * @param {Object} ex Exercício.
    * @returns {*}
    */
@@ -4423,16 +4433,31 @@
     return ex._opcional || temMeta ? '' : ex.ultimoValorNum;
   }
 
+  /**
+   * v8.9.2: carga (ou nível) e repetições com que a série vem preenchida: as da mesma série na última vez.
+   * Série que não existiu na última vez copia a anterior. Peso corporal e tempo seguem a prescrição.
+   * @param {Object} ex Exercício.
+   * @param {number} n Número da série.
+   * @returns {?{valor: string, reps: string}} null = usar o valor sugerido e as repetições prescritas.
+   */
+  function sugestaoDaSerie(ex, n) {
+    const un = { carga_reps: 'kg', nivel_reps: 'nível' }[ex.modoInput];
+    const series = un ? seriesUltimaVez(ex) : [];
+    if (!series.length || !series.every(s => s.un === un || (ex.cargaOpcional && s.un === 'reps'))) return null;
+    const s = series.filter(x => x.n <= n).pop() || series[0];
+    return { valor: s.v, reps: Number(s.reps) ? s.reps : '' };
+  }
+
   /** Linhas de série de um exercício: no teste de limite é uma linha só ("Máx"). */
   function gerarLinhasSeriesExercicio(idx, ex) {
     const metaTexto = extrairMetaRepsOuTempo(ex.seriesReps);
     const segIso = extrairSegundosIsometria(ex.seriesReps);
-    const base = valorSugeridoSerie(ex), opcoes = { w4: ex.w4 };
+    const base = valorSugeridoSerie(ex);
     if (ex.modoInput === 'circuito') return Array.from({ length: extrairMetaSeries(ex.seriesReps) }, (_, i) => htmlVoltaCircuito(idx, i + 1, ex)).join('');   // v8.6
     if (ex._teste) return gerarHtmlLinhaSerie(idx, 1, ex.modoInput, base, metaTexto, segIso, ex.exercicio, { teste: true, w4: ex.w4 });
     let html = '';
     const qtd = extrairMetaSeries(ex.seriesReps);
-    for (let s = 1; s <= qtd; s++) html += gerarHtmlLinhaSerie(idx, s, ex.modoInput, base, metaTexto, segIso, ex.exercicio, opcoes);
+    for (let s = 1; s <= qtd; s++) html += gerarHtmlLinhaSerie(idx, s, ex.modoInput, base, metaTexto, segIso, ex.exercicio, { w4: ex.w4, ultima: sugestaoDaSerie(ex, s) });
     return html;
   }
 
@@ -4464,11 +4489,14 @@
    * @param {string} metaReps Repetições/tempo prescritos.
    * @param {number} segIso Segundos da isometria.
    * @param {string} nomeEx Nome do exercício.
-   * @param {{teste?: boolean, w4?: boolean}=} opcoes Teste de limite; w4 = mostra o peso aproximado do nível.
+   * @param {{teste?: boolean, w4?: boolean, ultima?: ?{valor: string, reps: string}}=} opcoes Teste de limite; w4 = mostra o peso
+   *   aproximado do nível; ultima = valores desta série na última vez, que valem mais que os sugeridos.
    * @returns {string}
    */
   function gerarHtmlLinhaSerie(idxEx, numSerie, modoInput, valorPadrao, metaReps, segIso, nomeEx, opcoes) {
     const teste = !!(opcoes && opcoes.teste);
+    const ultima = !teste && opcoes && opcoes.ultima;
+    if (ultima) { valorPadrao = ultima.valor; metaReps = ultima.reps || metaReps; }
     const html = gerarHtmlLinhaSerieBase(idxEx, numSerie, modoInput, teste ? "" : valorPadrao, metaReps, segIso, nomeEx, teste, !!(opcoes && opcoes.w4));
     return teste ? html.replace(/<span class="serie-badge">S\d+<\/span>/, '<span class="serie-badge serie-badge-teste">Máx</span>') : html;
   }
@@ -4561,7 +4589,7 @@
       agendarRascunho();
       return;
     }
-    list.insertAdjacentHTML('beforeend', gerarHtmlLinhaSerie(idxEx, numSerie, ex.modoInput, valorSugeridoSerie(ex), metaTexto, segIso, ex.exercicio, { w4: ex.w4 }));
+    list.insertAdjacentHTML('beforeend', gerarHtmlLinhaSerie(idxEx, numSerie, ex.modoInput, valorSugeridoSerie(ex), metaTexto, segIso, ex.exercicio, { w4: ex.w4, ultima: sugestaoDaSerie(ex, numSerie) }));
     atualizarProgressoTreinoUI();
   }
 
