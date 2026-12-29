@@ -582,6 +582,10 @@ function memDetalhesTreino_(nomeTreino, fichaOverride) {
   const mapaEquipFator = obterMapaGuiaExercicios(ss);   // v5.3: equipamento → fator de volume
   const txMapa = txMapaExercicios_(ss);                  // v6.0: tipo de carga e músculos por exercício
   const txDe = nome => txMapa[String((mapaEquipFator[String(nome || "").toLowerCase()] || {}).id || "").toUpperCase()] || null;
+  // v8.9: máquina W4 (nível → peso aproximado) e exercícios que aceitam tornozeleira (na polia ela só prende o cabo)
+  const equipDe = nome => String((mapaEquipFator[String(nome || "").toLowerCase()] || {}).equipamento || "");
+  const aceitaTornozeleira = item => ["carga_reps", "peso_corporal", "isometria"].indexOf(item.modoInput) >= 0
+    && /tornozeleira/i.test(equipDe(item.exercicio)) && !/cross|polia|cabo|smith/i.test(equipDe(item.exercicio));
   const mCirc = (ficha.exercicios || []).some(e => e.modoInput === "circuito") ? datCarregar_(ss) : null;   // v8.6
   const exerciciosEnriquecidos = (ficha.exercicios || []).map(item => {
     const sinonimos = obterSinonimosExercicio(item.exercicio).map(s => s.toLowerCase());
@@ -641,7 +645,11 @@ function memDetalhesTreino_(nomeTreino, fichaOverride) {
       cargaAnterior: cargaAnt,
       ultimoValorNum: ultVal,
       ultimaObsSeries: ultObs,
-      recordePessoal: pr
+      recordePessoal: pr,
+      w4: item.modoInput === "nivel_reps" && /\bw4\b/i.test(equipDe(item.exercicio)),
+      tornozeleira: aceitaTornozeleira(item),
+      ultimaTornozeleira: aceitaTornozeleira(item)
+        ? histUltimaTornozeleira_(ss, String((mapaEquipFator[String(item.exercicio || "").toLowerCase()] || {}).id || "")) : 0
     };
   });
 

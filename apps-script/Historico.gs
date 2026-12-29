@@ -44,6 +44,24 @@ function histMapaExercicios_(ss) {
 function histTem_(v) { return v !== "" && v !== null && v !== undefined; }
 
 /**
+ * v8.9: tornozeleira usada na última sessão com o exercício.
+ * @param {Spreadsheet} ss Planilha.
+ * @param {string} exId Exercicio_ID.
+ * @returns {number} Quilos por perna (0 = sem tornozeleira ou sem registro).
+ */
+function histUltimaTornozeleira_(ss, exId) {
+  const m = datCarregar_(ss), alvo = String(exId || "").toUpperCase();
+  if (!alvo) return 0;
+  const kgPorSessao = {};
+  m.series.forEach(s => {
+    if (String(s.ex).toUpperCase() === alvo) kgPorSessao[s.sessao] = Math.max(kgPorSessao[s.sessao] || 0, datTornozeleira_(s.obs));
+  });
+  const ultima = m.sessoes.filter(se => kgPorSessao[se.id] !== undefined)
+    .sort((a, b) => a.iso.localeCompare(b.iso) || a.id.localeCompare(b.id)).pop();
+  return ultima ? kgPorSessao[ultima.id] : 0;
+}
+
+/**
  * Itens de uma ou mais sessões no formato do Pergaminho (resumo do treino feito), com volume total e carga máxima.
  * @param {Object} m Modelo (datCarregar_).
  * @param {Object<string,boolean>} idsSessao IDs das sessões.
@@ -248,10 +266,11 @@ function getEvolucaoExercicio(nomeOuId) {
     const sessoes = Object.keys(porSessao).map(sid => {
       const se = sessaoPorId[sid];
       const ss_ = porSessao[sid].sort((a, b) => a.n - b.n);
-      let top = 0, e1rm = 0, volume = 0, reps = 0, tempo = 0, nivel = 0, melhorSerie = 0, teste = false;
+      let top = 0, e1rm = 0, volume = 0, reps = 0, tempo = 0, nivel = 0, melhorSerie = 0, teste = false, tornozeleira = 0;
       ss_.forEach(s => {
         if (!histTem_(s.carga) && Number(s.reps) > melhorSerie) melhorSerie = Number(s.reps);   // v6.2: maior série sem carga (flexão, barra, abdominal)
         if (/teste/i.test(String(s.obs || ""))) teste = true;
+        tornozeleira = Math.max(tornozeleira, datTornozeleira_(s.obs));   // v8.9: kg por perna
         const c = Number(s.carga) || 0, r = Number(s.reps) || 0;
         if (histTem_(s.carga) && c > top) top = c;
         if (c > 0 && r > 0 && r <= 12) e1rm = Math.max(e1rm, c * (1 + r / 30));
@@ -264,7 +283,7 @@ function getEvolucaoExercicio(nomeOuId) {
         sessaoId: sid, iso: se.iso, ficha: (m.fichas[se.ficha] || {}).nome || "",
         series: ss_.map(datTextoSerie_).filter(Boolean).map(t => t.replace(/^S\d+:\s*/, "").replace(/×0$/, "")),
         carga: top, e1rm: Math.round(e1rm * 10) / 10, volume: Math.round(volume), reps: reps, tempo: tempo, nivel: nivel,
-        melhorSerie: melhorSerie, teste: teste
+        melhorSerie: melhorSerie, teste: teste, tornozeleira: tornozeleira
       };
     }).sort((a, b) => a.iso.localeCompare(b.iso) || a.sessaoId.localeCompare(b.sessaoId));
     // v6.0: outras variações do mesmo movimento (outro equipamento)

@@ -123,6 +123,16 @@ function datTextoSerie_(s) {
 }
 
 /**
+ * v8.9: peso da tornozeleira anotado na série ("tornozeleira: 2 kg por perna"). Não entra na carga nem no volume.
+ * @param {string} obs Observação da série.
+ * @returns {number} Quilos por perna (0 se não houver).
+ */
+function datTornozeleira_(obs) {
+  const r = String(obs || "").match(/tornozeleira:\s*(\d+(?:[.,]\d+)?)\s*kg/i);
+  return r ? Number(r[1].replace(",", ".")) : 0;
+}
+
+/**
  * Histórico em formato de tabela plana, reconstruído a partir de Sessões e Séries:
  * uma linha por exercício de cada sessão. É a base de leitura das telas de semana, ficha,
  * histórico de cargas e relatório clínico.
@@ -284,6 +294,7 @@ function datProximoId_(aba, prefixo, largura) {
  * @param {string} nomeTreino Nome da ficha.
  * @param {Array<{exercicio: string, valor: number, unidade: string, observacao: string, substitui: string, tempoSeg: number, teste: boolean, nota: string}>} itens Exercícios.
  *   nota (v8.5): texto curto gravado na 1ª série (ex.: "lado mais fraco: esquerdo · outro lado: 12 reps").
+ *   v8.9: a nota também leva o peso da tornozeleira ("tornozeleira: 2 kg por perna").
  *   circuito (v8.6): voltas [{partes: [{id, reps}]}]; cada parte vira uma série do exercício real.
  * @param {string} origemSessao Origem gravada na sessão ("app").
  * @param {{inicio: string, fim: string, pernas: string}} horas Horário (HH:MM) e termômetro de pernas.
