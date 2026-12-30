@@ -1,5 +1,10 @@
 # Novidades do Dragão Guerreiro
 
+## 8.9.5 (30/12/2026)
+- **Trocar exercício:** a recomendação passa a ser a do exercício novo, no mesmo bloco da ficha. Vale para "Só hoje", para "Sempre" e para o editor de fichas. Se você voltar ao exercício da ficha, a recomendação dela volta junto.
+- **Lista de exercícios para trocar ou adicionar:** mostra a recomendação do cadastro de cada um.
+- **Ponte de glúteo sem peso:** continua aceitando só as repetições, agora que o exercício mudou de nome.
+
 ## 8.9.4 (30/12/2026)
 - **Repetições recomendadas quando a última vez ficou abaixo do mínimo:** se você fez 4 e a ficha pede de 8 a 12, a série vem com 8 e a mesma carga. "Última vez" continua mostrando as 4 que você fez.
 

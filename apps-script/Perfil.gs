@@ -349,7 +349,7 @@ function salvarCategoriasApp(lista) {
 
 /**
  * v8.1: troca um exercício da ficha por outro (o "Trocar também na ficha" da tela de treino). Mesma posição;
- * a prescrição só muda se vier uma nova (ex.: o novo é por tempo e o antigo por repetição). O histórico não muda.
+ * a prescrição passa a ser a do novo (v8.9.5). O histórico não muda.
  * @param {string} nomeFicha Ficha.
  * @param {string} exAntigo Exercício que sai (nome ou ID).
  * @param {string} exNovo Exercício que entra (nome ou ID).
@@ -376,12 +376,10 @@ function trocarExercicioNaFichaApp(nomeFicha, exAntigo, exNovo, presc) {
     const i = vals.findIndex(r => String(r[0]).trim() === fid && String(r[2]).trim().toUpperCase() === idA);
     if (i < 0) throw new Error("\"" + a.nome + "\" não está mais na ficha.");
     aba.getRange(i + 2, 3).setValue(idN);
-    const mudouTipo = !!String(presc || "").trim();
-    if (mudouTipo) aba.getRange(i + 2, 4).setValue(String(presc).trim().slice(0, 60));
-    // v8.5: leva junto as prescrições por fase (menos quando muda de repetição para tempo ou o contrário)
-    const fases = mudouTipo ? 0 : faseTrocarExercicio_(ss, fid, a, n);
+    // v8.9.5: a prescrição é a do exercício novo; as prescrições por fase do antigo não passam para ele
+    if (String(presc || "").trim()) aba.getRange(i + 2, 4).setValue(String(presc).trim().slice(0, 60));
     SpreadsheetApp.flush();
-    return { sucesso: true, fases: fases, mensagem: "Ficha atualizada: " + a.nome + " → " + n.nome + (fases ? " (com as prescrições das fases)." : "."), biblioteca: getBibliotecaTreinos() };
+    return { sucesso: true, mensagem: "Ficha atualizada: " + a.nome + " → " + n.nome + ".", biblioteca: getBibliotecaTreinos() };
   } catch (e) { console.error(e.stack || e); return { sucesso: false, mensagem: e.message }; }
   finally { lock.releaseLock(); }
 }
@@ -438,7 +436,7 @@ function salvarFichaApp(ficha) {
     const itens = (f.itens || []).map(it => {
       const alvo = excResolver_(cat, ap, it.id || it.nome);
       if (!alvo) throw new Error("Exercício \"" + (it.nome || it.id) + "\" não está no catálogo.");
-      return { id: alvo.id, nome: alvo.nome, de: String(it.de || "").trim(), presc: String(it.presc === undefined ? "" : it.presc).trim().slice(0, 60) };
+      return { id: alvo.id, nome: alvo.nome, presc: String(it.presc === undefined ? "" : it.presc).trim().slice(0, 60) };
     });
     if (!itens.length) throw new Error("A ficha precisa de pelo menos um exercício.");
     const vistos = {};
@@ -469,12 +467,6 @@ function salvarFichaApp(ficha) {
     const novas = ficam.concat(itens.map((it, n) => [id, n + 1, it.id, it.presc]));
     if (dadosFE.length) abaFE.getRange(2, 1, dadosFE.length, 4).clearContent();
     abaFE.getRange(2, 1, novas.length, 4).setValues(novas);
-
-    // v8.5: exercícios trocados levam as prescrições por fase (se o antigo não ficou em outra linha da ficha)
-    itens.forEach(it => {
-      const antigo = it.de && it.de.toUpperCase() !== String(it.id).toUpperCase() ? excPorId_(cat, it.de) : null;
-      if (antigo && !itens.some(x => String(x.id).toUpperCase() === antigo.id.toUpperCase())) faseTrocarExercicio_(ss, id, antigo, it);
-    });
 
     // Renomeou: agenda segue com o nome novo e o antigo vira apelido
     let agenda = 0;

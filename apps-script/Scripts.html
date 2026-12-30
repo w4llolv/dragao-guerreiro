@@ -5477,6 +5477,9 @@
     escolherExercicioTroca(ja ? ja.exercicio : nome, ja ? ja.seriesReps : '');
   }
 
+  /** v8.9.5: bloco no começo de uma prescrição ("B1 · 3x 8 a 12" → "B1 · "; sem bloco, ''). */
+  function blocoDaPrescricao(presc) { return (String(presc || '').match(/^[^·]{1,12}·\s*/) || [''])[0]; }
+
   /**
    * Aplica o exercício escolhido (troca, adição ou inclusão no editor de ficha).
    * @param {string} nome Exercício.
@@ -5491,20 +5494,19 @@
     if (exs.some(e => normBusca(e.exercicio) === normBusca(nome))) { mostrarToast("Esse exercício já está no treino.", "warning"); return; }
     const ctx = trocaCtx;
     const orig = ctx.modo === 'trocar' ? exs[ctx.idx] : null;
-    // v8.6: circuito ↔ exercício comum não herdam a prescrição um do outro
-    const catNovo = (catalogoTroca || []).find(c => normBusca(c.exercicio) === normBusca(nome));
-    const mudaCircuito = !!(orig && (orig.modoInput === 'circuito') !== !!(catNovo && catNovo.modoInput === 'circuito'));
-    if (mudaCircuito && !seriesRepsCatalogo) seriesRepsCatalogo = '3x 10';
-    let sr = seriesRepsCatalogo || (orig && orig.seriesReps) || '3x10';
-    if (orig && !mudaCircuito && seriesRepsCatalogo && /seg/i.test(orig.seriesReps || '') === /seg/i.test(seriesRepsCatalogo)) sr = orig.seriesReps;   // mantém a prescrição do original
-    const doCatalogo = !!(orig && sr !== orig.seriesReps);   // v8.5: na semana leve, a prescrição do catálogo também é reduzida
     // v8.5: "Sempre (muda a ficha)" — grava na ficha depois que a troca de hoje der certo
     const gravarNaFicha = !!(orig && trocaSempre && !document.getElementById('troca-sempre-box').hidden);
     const nomeFicha = detalhesTreinoAtual.nome;
     // v8.2: exercício que a ficha tem nesta posição (se a troca já foi gravada na ficha, é o próprio exercício de hoje)
     const exFicha = orig ? (orig._fichaAtual ? orig.exercicio : (orig._substitui || orig.exercicio)) : '';
     const voltaAoOriginal = !!(orig && !orig._extra && normBusca(nome) === normBusca(exFicha));
-    const prescFicha = orig && (mudaCircuito || /seg/i.test(orig.seriesReps || '') !== /seg/i.test(sr)) ? sr : '';   // só muda se o tipo mudou
+    // v8.9.5: vale a prescrição do exercício novo, no bloco da posição ("B1 · "). Voltar ao da ficha devolve a de antes.
+    // Nome livre, fora do catálogo, fica com a do exercício que saiu (menos a de um circuito).
+    const prescDoOriginal = orig ? (!orig._fichaAtual && orig._prescFicha) || orig.seriesReps : '';
+    const sr = voltaAoOriginal ? prescDoOriginal
+      : seriesRepsCatalogo ? blocoDaPrescricao(orig && orig.seriesReps) + seriesRepsCatalogo
+      : (orig && orig.modoInput !== 'circuito' && orig.seriesReps) || '3x 10';
+    const doCatalogo = !!(orig && !voltaAoOriginal && seriesRepsCatalogo);   // v8.5: na semana leve, reduz as séries como no resto da ficha
     fecharModal('modal-troca-exercicio');
     mostrarLoading(`Buscando histórico de ${nome}...`);
     google.script.run
@@ -5516,7 +5518,7 @@
         if (orig) {
           // v8.2: voltou ao exercício da ficha → some o "no lugar de"; troca de um extra continua extra
           if (orig._extra) novo._extra = true;
-          else if (!voltaAoOriginal) novo._substitui = exFicha;
+          else if (!voltaAoOriginal) { novo._substitui = exFicha; novo._prescFicha = prescDoOriginal; }
           lista[ctx.idx] = novo; abrir = ctx.idx;
         } else {
           novo._extra = true;
@@ -5524,7 +5526,7 @@
         }
         reabrirFichaPreservando(lista, abrir);
         mostrarToast(orig ? (voltaAoOriginal ? `De volta: ${novo.exercicio}` : `Trocado: ${orig.exercicio} → ${novo.exercicio}`) : `Adicionado: ${novo.exercicio}`, "success");
-        if (gravarNaFicha && !voltaAoOriginal) gravarTrocaNaFicha(nomeFicha, exFicha, novo.exercicio, prescFicha);
+        if (gravarNaFicha && !voltaAoOriginal) gravarTrocaNaFicha(nomeFicha, exFicha, novo.exercicio, sr);
       })
       .withFailureHandler(function (err) {
         esconderLoading();
@@ -5538,7 +5540,7 @@
    * @param {string} nomeFicha Ficha.
    * @param {string} antigo Exercício da ficha que sai.
    * @param {string} novo Exercício que entra.
-   * @param {string} presc Prescrição nova ('' = mantém a da ficha).
+   * @param {string} presc Prescrição do exercício novo.
    */
   function gravarTrocaNaFicha(nomeFicha, antigo, novo, presc) {
     gsChamar('trocarExercicioNaFichaApp', nomeFicha, antigo, novo, presc).then(r => {
@@ -5552,7 +5554,7 @@
   }
 
   /**
-   * v8.1: troca um exercício no editor de ficha (mesma posição e prescrição).
+   * v8.1: troca um exercício no editor de ficha: mesma posição e bloco, com a prescrição do novo (v8.9.5).
    * @param {number} i Índice.
    * @param {string} nome Exercício novo.
    */
@@ -5562,11 +5564,8 @@
     if (!existe) { mostrarToast('Escolha um exercício da lista do catálogo.', 'warning'); return; }
     if (fichaEd.ficha.itens.some((it, j) => j !== i && normBusca(it.nome) === normBusca(existe.exercicio))) { mostrarToast('Esse exercício já está na ficha.', 'warning'); return; }
     const it = fichaEd.ficha.itens[i];
-    const tempoAntes = /seg/i.test(it.presc || ''), tempoDepois = /seg/i.test(existe.seriesReps || '');
-    const mesmoTipo = tempoAntes === tempoDepois && !!it.circuito === (existe.modoInput === 'circuito');   // v8.6: circuito ↔ exercício comum muda a prescrição
-    // v8.5: "de" leva as prescrições por fase do exercício antigo (só quando os dois são por repetição ou os dois por tempo)
     const doCirc = existe.modoInput === 'circuito' ? (existe.partes || []) : null;
-    fichaEd.ficha.itens[i] = { id: '', circuito: doCirc, de: mesmoTipo ? (it.de || it.id || '') : '', nome: existe.exercicio, presc: mesmoTipo ? it.presc : (existe.seriesReps || it.presc) };
+    fichaEd.ficha.itens[i] = { id: '', circuito: doCirc, nome: existe.exercicio, presc: blocoDaPrescricao(it.presc) + existe.seriesReps };
     fecharModal('modal-troca-exercicio');
     renderizarEditorFicha();
   }
@@ -5900,7 +5899,7 @@
           }
         });
 
-        // v8.5: elevação pélvica sem peso — grava as repetições em vez de descartar
+        // v8.5: ponte de glúteo ou elevação pélvica sem peso — grava as repetições em vez de descartar
         if (maiorValor <= 0 && ex.cargaOpcional) {
           const reps = rows.map(r => ({ n: r.getAttribute('data-serie') || '?', v: parseFloat(r.querySelector('.serie-val-2')?.value || "0") || 0 }));
           const melhor = Math.max.apply(null, reps.map(x => x.v));
@@ -9002,7 +9001,7 @@
         mostrarToast(r.mensagem || 'Ficha salva.', 'success');
       })
       .withFailureHandler(function (e) { esconderLoading(); mostrarToast('Erro ao salvar: ' + (e.message || e), 'error'); })
-      .salvarFichaApp({ id: f.id, nome: f.nome, modId: f.modId, grupo: f.grupo, icone: f.icone, descricao: f.descricao, itens: f.itens.map(it => ({ id: it.id, nome: it.nome, presc: it.presc, de: it.de || '' })) });
+      .salvarFichaApp({ id: f.id, nome: f.nome, modId: f.modId, grupo: f.grupo, icone: f.icone, descricao: f.descricao, itens: f.itens.map(it => ({ id: it.id, nome: it.nome, presc: it.presc })) });
   }
 
 

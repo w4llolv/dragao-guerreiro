@@ -639,7 +639,7 @@ function memDetalhesTreino_(nomeTreino, fichaOverride) {
       modoInput: item.modoInput,
       unidadePadrao: item.unidadePadrao,
       ehUnilateral: item.ehUnilateral,
-      cargaOpcional: item.modoInput === "carga_reps" && /eleva[cç][aã]o p[eé]lvica/i.test(item.exercicio),   // v8.5: sem peso, grava as reps
+      cargaOpcional: item.modoInput === "carga_reps" && /eleva[cç][aã]o p[eé]lvica|ponte de gl[uú]teo/i.test(item.exercicio),   // v8.5: sem peso, grava as reps
       fatorVolume: txDe(item.exercicio) ? txDe(item.exercicio).fator : histFatorVolume_(item.exercicio, (mapaEquipFator[String(item.exercicio || "").toLowerCase()] || {}).equipamento || ""),
       musculos: txDe(item.exercicio) ? { p: txDe(item.exercicio).p, s: txDe(item.exercicio).s } : txMusculosDoTexto_(item.focoMuscular),
       cargaAnterior: cargaAnt,
@@ -709,7 +709,8 @@ function memCatalogoTroca_() {
     nome = String(nome || "").trim();
     if (!nome || EXCLUI_TROCA_.test(nome)) return;
     const gInfo = guia[nome.toLowerCase()] || {};
-    if (!String(seriesReps || "").trim() && gInfo.prescricao) seriesReps = gInfo.prescricao;
+    // v8.9.5: vale a prescrição do cadastro; a da ficha (sem o bloco "B1 · ") só entra se o cadastro não tiver uma
+    seriesReps = gInfo.prescricao || String(seriesReps || "").replace(/^[^·]{1,12}·\s*/, "");
     const cfg = modoDoExercicio_(gInfo, nome, seriesReps, categoria);
     if (["carga_reps", "nivel_reps", "peso_corporal", "isometria", "circuito"].indexOf(cfg.modoInput) < 0) return;
     const k = nome.toLowerCase();
@@ -724,7 +725,6 @@ function memCatalogoTroca_() {
       };
     }
     if (treino && mapa[k].usadoEm.indexOf(treino) < 0) mapa[k].usadoEm.push(treino);
-    if (!mapa[k].seriesReps || mapa[k].seriesReps === "-") mapa[k].seriesReps = String(seriesReps || "").trim() || mapa[k].seriesReps;
   };
   getBibliotecaTreinos().forEach(t => (t.exercicios || []).forEach(e => consider(e.exercicio, t.categoria, e.prescricaoBase || e.seriesReps, t.nomeExibicao)));
   Object.keys(guia).forEach(k => consider(guia[k].exercicio || k, "", "", ""));

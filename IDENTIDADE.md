@@ -1,7 +1,7 @@
 # Guia de identidade dos apps
 
 Padrão visual e de interface dos aplicativos pessoais (Dragão Guerreiro, Pit Stop, Beri Finanças e os próximos).
-O **Dragão Guerreiro é a referência**: os valores abaixo são os que ele usa hoje (v8.9.4).
+O **Dragão Guerreiro é a referência**: os valores abaixo são os que ele usa hoje (v8.9.5).
 
 **Como usar:** antes de criar ou mudar uma tela em qualquer app, leia este arquivo.
 Link direto: https://raw.githubusercontent.com/w4llolv/dragao-guerreiro/main/IDENTIDADE.md

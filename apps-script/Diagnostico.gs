@@ -21,11 +21,11 @@
  * Se você colar os HTML de uma versão e este arquivo de outra, as assinaturas
  * vão divergir — isso não é defeito, é o diagnóstico avisando da mistura.
  */
-const DIAG_VERSAO = "v8.9.4";
+const DIAG_VERSAO = "v8.9.5";
 const DIAG_ASSINATURAS = {
   Index: "3b50ef347b5cdc34",
   Estilo: "1153c28d53dd2d8b",
-  Scripts: "68307e900c0a07b0",
+  Scripts: "1c2c9b2d9930b9c3",
   GooglePicker: "34abded183125506"
 };
 
@@ -45,7 +45,7 @@ const DIAG_ARQUIVOS = {
   "Diagnostico.gs": ["diagnosticarApp", "diagFichas_", "diagAssinatura_", "diagSoCodigo_", "diagLocalizar_"],
   "Exame.gs": ["exaHoraMin_", "exaMelhor_", "getProntidaoExame", "exaModoProva_", "definirModoProvaApp"],
   "Exercicios.gs": ["excForaDeCirculacao_", "excLerCatalogo_", "excPorId_", "excLerApelidos_", "excResolver_", "excRegistrarApelido_", "exRenomear_", "exFundir_", "excRegistrarFusao_", "excComLock_", "renomearExercicioApp", "fundirExerciciosApp", "exDesfazerFusao_", "desfazerFusao"],
-  "Fases.gs": ["faseIso_", "faseSomarDias_", "faseSegunda_", "faseDiasEntre_", "fasesLer_", "faseDoDia_", "prescricoesFase_", "faseTrocarExercicio_", "faseReduzirSeries_", "faseAjustarPrescricao_", "faseRotulo_", "fasePapeis_", "faseTermometro_", "faseLerModelo_", "getSemanaModelo", "getFasesAjustes", "salvarRecessoApp"],
+  "Fases.gs": ["faseIso_", "faseSomarDias_", "faseSegunda_", "faseDiasEntre_", "fasesLer_", "faseDoDia_", "prescricoesFase_", "faseReduzirSeries_", "faseAjustarPrescricao_", "faseRotulo_", "fasePapeis_", "faseTermometro_", "faseLerModelo_", "getSemanaModelo", "getFasesAjustes", "salvarRecessoApp"],
   "Fechamento.gs": ["fechIsoHoje_", "fechFmt_", "fechSemanaPadrao_", "fechCalcular_", "getFechamentoSemana", "memFechamentoSemana_", "fechExerciciosDivida_", "fechCtxFichas_", "fechAplicarFicha_", "montarFichaDividaApp", "marcarSemanaLeveApp"],
   "Hall.gs": ["listarDesafiosNormalizados_", "getDesafiosFuturos", "getDesafiosConcluidosPaginado", "marcarDesafioConcluido", "desColunas_", "salvarDesafio", "excluirDesafio", "obterMetasHallPadrao", "linhasMetasHall_", "getConfigApp", "classificarSessaoHall_", "getDadosConquistas", "memDadosConquistas_", "getResumoMes", "memResumoMes_", "hallMaiorSequencia_", "hallCuriosidadesMes_", "hallSegundaIso_", "hallRitmoTexto_", "getDetalheModalidadeHall"],
   "Historico.gs": ["histFatorVolume_", "histMapaExercicios_", "histTem_", "histUltimaTornozeleira_", "histItensSessoes_", "histFichaIdPorNome_", "getResumoSessao", "histHora_", "histExtrasSessao_", "getEvolucaoExercicio"],
