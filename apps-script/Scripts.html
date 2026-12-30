@@ -4430,7 +4430,7 @@
 
   /**
    * v8.9.2: carga (ou nível) e repetições com que a série vem preenchida: as da mesma série na última vez.
-   * Série que não existiu na última vez copia a anterior. Peso corporal e tempo seguem a prescrição.
+   * Série que não existiu na última vez copia a anterior. Repetições abaixo do mínimo dão lugar às recomendadas. Peso corporal e tempo seguem a prescrição.
    * @param {Object} ex Exercício.
    * @param {number} n Número da série.
    * @returns {?{valor: string, reps: string}} null = usar o valor sugerido e as repetições prescritas.
@@ -4440,7 +4440,16 @@
     const series = un ? seriesUltimaVez(ex) : [];
     if (!series.length || !series.every(s => s.un === un || (ex.cargaOpcional && s.un === 'reps'))) return null;
     const s = series.filter(x => x.n <= n).pop() || series[0];
-    return { valor: s.v, reps: Number(s.reps) ? s.reps : '' };
+    // v8.9.4: abaixo do mínimo de hoje, vêm as repetições recomendadas (o "Última vez" mostra o que foi feito)
+    const meta = metaDaSerie(extrairMetaRepsOuTempo(ex.seriesReps), n);
+    const abaixo = /\d/.test(ex.seriesReps || '') && Number(s.reps) < extrairValorPadraoSerie(meta, 0);
+    return { valor: s.v, reps: Number(s.reps) && !abaixo ? s.reps : '' };
+  }
+
+  /** Prescrição de uma série: "20/10" pede 20 na 1ª e 10 da 2ª em diante; sem barra, vale para todas. */
+  function metaDaSerie(metaReps, n) {
+    const partes = String(metaReps || '').split('/');
+    return partes[n - 1] || partes[partes.length - 1];
   }
 
   /** Linhas de série de um exercício: no teste de limite é uma linha só ("Máx"). */
@@ -4511,10 +4520,7 @@
    */
   function gerarHtmlLinhaSerieBase(idxEx, numSerie, modoInput, valorPadrao, metaReps, segIso, nomeEx, teste, w4) {
     const valCarga = valorPadrao !== undefined && valorPadrao !== "" ? valorPadrao : "";
-    // v6.2: "20/10" prescreve 20 na 1ª série e 10 na 2ª
-    const partesMeta = String(metaReps || '').split('/');
-    const metaDaSerie = partesMeta.length > 1 ? (partesMeta[numSerie - 1] || partesMeta[partesMeta.length - 1]) : metaReps;
-    const repsDefault = teste ? '' : extrairValorPadraoSerie(metaDaSerie, 10);
+    const repsDefault = teste ? '' : extrairValorPadraoSerie(metaDaSerie(metaReps, numSerie), 10);
 
     if (modoInput === "carga_reps") {
       return `

@@ -1,5 +1,8 @@
 # Novidades do Dragão Guerreiro
 
+## 8.9.4 (30/12/2026)
+- **Repetições recomendadas quando a última vez ficou abaixo do mínimo:** se você fez 4 e a ficha pede de 8 a 12, a série vem com 8 e a mesma carga. "Última vez" continua mostrando as 4 que você fez.
+
 ## 8.9.3 (29/12/2026)
 - **Todos os treinos com a mesma cara:** bike, esteira, corrida, natação, Kung Fu, futebol e fisioterapia usam os mesmos campos, letras e cartões da academia.
 - **Bike Regenerativa** ganhou os três pontinhos, com guia, evolução e troca. Continua só com o tempo para preencher.
