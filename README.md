@@ -35,6 +35,12 @@ Abra a página acima no celular:
 `natacao` e `livre` (dia sem treino). Para trocar uma imagem, envie outra com o **mesmo nome**
 (1200×675, `.webp`, até ~150 KB).
 
+## Se a página de abertura mostrar uma versão antiga
+
+O número vem de `versao.json`, publicado pelo GitHub Pages, e é separado da versão instalada no Apps Script
+(essa aparece no Sobre do app). Veja em **Actions** se a última publicação terminou; se ficou presa na fila,
+cancele e envie qualquer mudança para a `main`.
+
 ## Se a implantação do Apps Script mudar de endereço
 
 Atualize o `href` do botão em `index.html`. Ao mudar arquivos da casca, suba o número em
